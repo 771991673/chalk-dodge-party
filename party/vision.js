@@ -78,7 +78,7 @@ let poseLM = null, handLM = null, delegateUsed = '', running = false;
 let lastVideoTime = -1, frameNo = 0;
 let fpsCount = 0, fpsT = performance.now(), fps = 0, inferMs = 0;
 let baseline = null, calib = [];
-let smooth = { tilt: 0, y: 0, fwd: 0 };
+let smooth = { tilt: 0, head: 0, y: 0, fwd: 0 };
 let pinchState = false, pinchLock = null, cur = null, hoverBtn = null;
 let dwellBtn = null, dwellSince = 0;
 let raiseSince = 0, raiseCooldownUntil = 0;
@@ -169,6 +169,8 @@ function updateTorso(lm, wl) {
   const hip = { x: (lm[23].x + lm[24].x) / 2, y: (lm[23].y + lm[24].y) / 2 };
   const torsoLen = Math.hypot(sh.x - hip.x, sh.y - hip.y) || 1e-6;
   const tilt = -Math.atan2(sh.x - hip.x, hip.y - sh.y) * 180 / Math.PI;
+  // Head tilt from the ear line (7/8): seated players lean the head first.
+  const headTilt = -Math.atan2(lm[8].y - lm[7].y, lm[8].x - lm[7].x) * 180 / Math.PI;
   let fwd = 0;
   if (wl) {
     const wsh = { y: (wl[11].y + wl[12].y) / 2, z: (wl[11].z + wl[12].z) / 2 };
@@ -176,26 +178,30 @@ function updateTorso(lm, wl) {
     fwd = Math.atan2(whip.z - wsh.z, whip.y - wsh.y) * 180 / Math.PI;
   }
   if (!baseline) {
-    calib.push({ hipY: hip.y, torsoLen, tilt });
+    calib.push({ hipY: hip.y, torsoLen, tilt, headTilt });
     const left = Math.max(0, 3 - Math.floor(calib.length / 30));
     status(`🎉 站直不动，校准中… <b>${left}</b>`);
     if (calib.length >= 90) {
       baseline = { hipY: median(calib.map(s => s.hipY)),
                    torsoLen: median(calib.map(s => s.torsoLen)),
-                   tilt0: median(calib.map(s => s.tilt)) };
+                   tilt0: median(calib.map(s => s.tilt)),
+                   head0: median(calib.map(s => s.headTilt)) };
       calib = []; party.active = true;
-      status(`🎉 校准完成（${delegateUsed}）！<b>倾斜身体躲、蹲下伏低、捏合点按钮、举手暂停</b>`);
+      status(`🎉 校准完成（${delegateUsed}）！<b>倾斜头/身体躲、蹲下伏低、捏合点按钮、举手暂停</b>`);
     }
     return;
   }
   const yDelta = (hip.y - baseline.hipY) / baseline.torsoLen * 100;
   const a = .4;
   smooth.tilt += a * ((tilt - baseline.tilt0) - smooth.tilt);
+  smooth.head += a * ((headTilt - (baseline.head0 || 0)) - smooth.head);
   smooth.y += a * (yDelta - smooth.y);
   smooth.fwd += a * (fwd - smooth.fwd);
   const dead = 1.5;
-  const lt = Math.abs(smooth.tilt) < dead ? 0
-    : (smooth.tilt - Math.sign(smooth.tilt) * dead) / 8;
+  // Torso tilt and head tilt each map to lean, blended 50/50.
+  const mapTilt = (deg, full) => Math.abs(deg) < dead ? 0
+    : (deg - Math.sign(deg) * dead) / full;
+  const lt = mapTilt(smooth.tilt, 8) * .5 + mapTilt(smooth.head, 10) * .5;
   party.lean = clamp(lt, -1, 1);
   party.duck = clamp(Math.max((smooth.y - 8) / 25, (smooth.fwd - 18) / 25), 0, 1);
   const tf = $('tiltFill');
