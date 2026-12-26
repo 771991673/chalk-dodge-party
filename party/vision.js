@@ -115,10 +115,9 @@ async function startCamera() {
   cameraState = 'ok';
   status('🎉 加载视觉模型中…');
   try {
-    const vision = await import(
-      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const vision = await import('./vendor/vision_bundle.mjs');
     const fileset = await vision.FilesetResolver.forVisionTasks(
-      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      './party/vendor/wasm');
     const base = name => `https://storage.googleapis.com/mediapipe-models/${name}`;
     const mkPose = d => vision.PoseLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: base('pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'), delegate: d },
