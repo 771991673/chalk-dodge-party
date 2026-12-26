@@ -112,7 +112,7 @@ async function startCamera() {
   }
   const v = $('partyVideo');
   v.srcObject = stream; await v.play();
-  cameraState = 'ok';
+  cameraState = 'loading';
   status('🎉 加载视觉模型中…');
   try {
     const vision = await import('./vendor/vision_bundle.mjs');
@@ -133,6 +133,7 @@ async function startCamera() {
     status('🎉 模型加载失败：' + e.message + '（仍可用鼠标/键盘玩）');
     return;
   }
+  cameraState = 'ok';
   status('🎉 退后到肩和髋入镜，<b>站直校准中…</b>');
   running = true;
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop);
@@ -310,7 +311,8 @@ function showWarn(force) {
   const now = performance.now();
   const personGone = now - lastPersonAt > 1200;
   let reason = '';
-  if (cameraState === 'none') reason = 'none';
+  if (cameraState === 'loading' || cameraState === 'starting') reason = 'loading';
+  else if (cameraState === 'none') reason = 'none';
   else if (cameraState === 'denied') reason = 'denied';
   else if (cameraState === 'blocked') reason = 'blocked';
   else if (!baseline) reason = personGone ? 'noperson' : 'calibrating';
@@ -328,6 +330,8 @@ function showWarn(force) {
   if (reason !== warnReason) {
     warnReason = reason;
     const M = {
+      loading: ['模型加载中…',
+        '正在加载姿态和手部追踪模型，第一次打开需要几秒。加载好会自动进入校准。'],
       none: ['没有检测到摄像头',
         '这台设备没有可用摄像头，或摄像头被其他程序占用。纯视觉模式需要摄像头，插上/释放摄像头后点下面重试。'],
       denied: ['摄像头未授权',
