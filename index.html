@@ -910,6 +910,10 @@ function updateTeacher(t,dt,time){
 
 /* ---------- audio (synthesized, no files) ---------- */
 let audioCtx=null,muted=false;
+/* BGM: "Seishun Chalk Dodge" (Flow Music, Andy Plus, generated 2026-12-26) */
+const bgm=new Audio('./audio/seishun-chalk-dodge.mp3');
+bgm.loop=true;bgm.volume=.32;bgm.preload='auto';
+function bgmPlay(){if(!muted&&bgm.paused)bgm.play().catch(()=>{});}
 function ensureAudio(){
   if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
   if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
@@ -1805,7 +1809,7 @@ function resetGame(){
     slamSfxT:0,clatterSfxT:0});
   updateScore();
 }
-function startGame(){
+function startGame(){bgmPlay();
   const now=performance.now()/1000;
   if(game.state==='playing'&&now-game.lastStartAt<1.2)return; // duplicate pinch/select
   game.lastStartAt=now;
@@ -1829,7 +1833,7 @@ $('retryBtn').onclick=startGame;
 $('restartBtn').onclick=startGame;
 $('resumeBtn').onclick=resumeGame;
 $('menuBtn').onclick=pauseGame;
-$('muteBtn').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'✕':'♪';if(!muted){ensureAudio();sfx.click();}};
+$('muteBtn').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'✕':'♪';bgm.muted=muted;if(muted)bgm.pause();else{ensureAudio();bgmPlay();sfx.click();}};
 /* language switchers (start + pause), instant, persisted */
 document.querySelectorAll('.langSelect').forEach(sel=>{
   for(const code of Object.keys(LANG_NAMES)){
