@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 
 const css = document.createElement('style');
 css.textContent = `
-#partyHud{position:fixed;left:12px;bottom:12px;z-index:40;display:flex;flex-direction:column;
+#partyHud{position:fixed;left:12px;bottom:12px;z-index:56;display:flex;flex-direction:column;
   gap:6px;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 #partyPreview{position:relative;width:150px;border-radius:14px;overflow:hidden;
   border:2px solid rgba(255,255,255,.75);background:#000;box-shadow:0 8px 24px rgba(0,0,0,.4)}
@@ -57,6 +57,22 @@ document.body.appendChild(hud);
 const cursorEl = document.createElement('div');
 cursorEl.id = 'partyCursor';
 document.body.appendChild(cursorEl);
+const warn = document.createElement('div');
+warn.id = 'partyWarn';
+warn.style.cssText = `position:fixed;inset:0;z-index:55;display:none;align-items:center;
+  justify-content:center;background:rgba(10,14,12,.55);padding:18px;
+  font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif`;
+warn.innerHTML = `<div style="background:#fff8ec;border:3px solid #c0392b;border-radius:20px;
+  max-width:520px;width:100%;padding:26px 28px;text-align:center;
+  box-shadow:0 18px 50px rgba(0,0,0,.45)">
+  <div style="font-size:44px;line-height:1">⚠️</div>
+  <h2 id="partyWarnTitle" style="color:#c0392b;font-size:26px;margin:8px 0">未检测到人</h2>
+  <p id="partyWarnBody" style="color:#4a3b28;font-size:16px;line-height:1.6;font-weight:600"></p>
+  <button id="partyWarnBtn" style="margin-top:16px;font:inherit;font-size:17px;font-weight:900;
+    color:#06280f;background:linear-gradient(180deg,#3df07c,#1fc957);border:0;
+    border-radius:999px;padding:13px 34px;cursor:pointer">📷 重新开镜头</button></div>`;
+document.body.appendChild(warn);
+$('partyWarnBtn').onclick = () => { if (cameraState !== 'ok') startCamera(); };
 
 let poseLM = null, handLM = null, delegateUsed = '', running = false;
 let lastVideoTime = -1, frameNo = 0;
@@ -66,6 +82,8 @@ let smooth = { tilt: 0, y: 0, fwd: 0 };
 let pinchState = false, pinchLock = null, cur = null, hoverBtn = null;
 let dwellBtn = null, dwellSince = 0;
 let raiseSince = 0, raiseCooldownUntil = 0;
+let lastPersonAt = 0, cameraState = 'starting'; // starting|ok|blocked|none|denied
+let warnReason = '';
 
 const status = html => { $('partyStatus').innerHTML = html; };
 
@@ -83,6 +101,8 @@ async function startCamera() {
                frameRate: { ideal: 60 }, facingMode: 'user' },
       audio: false });
   } catch (e) {
+    cameraState = (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')
+      ? 'none' : 'denied';
     status('🎉 需要镜头才能纯视觉玩。点下面按钮授权（只需一次）。');
     const b = document.createElement('button');
     b.id = 'partyCamBtn'; b.textContent = '📷 开镜头开始 Party';
@@ -92,6 +112,7 @@ async function startCamera() {
   }
   const v = $('partyVideo');
   v.srcObject = stream; await v.play();
+  cameraState = 'ok';
   status('🎉 加载视觉模型中…');
   try {
     const vision = await import(
@@ -140,7 +161,7 @@ function loop() {
   const lm = pose.landmarks && pose.landmarks[0];
   const wl = pose.worldLandmarks && pose.worldLandmarks[0];
   drawOverlay(lm);
-  if (lm) updateTorso(lm, wl);
+  if (lm) { lastPersonAt = performance.now(); updateTorso(lm, wl); }
   if (hand) updateHand(hand.landmarks && hand.landmarks[0], lm);
 }
 
@@ -173,9 +194,9 @@ function updateTorso(lm, wl) {
   smooth.tilt += a * ((tilt - baseline.tilt0) - smooth.tilt);
   smooth.y += a * (yDelta - smooth.y);
   smooth.fwd += a * (fwd - smooth.fwd);
-  const dead = 3;
+  const dead = 1.5;
   const lt = Math.abs(smooth.tilt) < dead ? 0
-    : (smooth.tilt - Math.sign(smooth.tilt) * dead) / 15;
+    : (smooth.tilt - Math.sign(smooth.tilt) * dead) / 8;
   party.lean = clamp(lt, -1, 1);
   party.duck = clamp(Math.max((smooth.y - 8) / 25, (smooth.fwd - 18) / 25), 0, 1);
   const tf = $('tiltFill');
@@ -268,5 +289,74 @@ function drawOverlay(lm) {
   const hip = [(lm[23].x + lm[24].x) / 2 * c.width, (lm[23].y + lm[24].y) / 2 * c.height];
   ctx.moveTo(hip[0], hip[1]); ctx.lineTo(sh[0], sh[1]); ctx.stroke();
 }
+
+/* Gate: no person detected -> cannot start/resume. Applies to pinch,
+   dwell and mouse clicks alike. */
+const personReady = () => party.active
+  && performance.now() - lastPersonAt < 1200;
+for (const id of ['startBtn','retryBtn','restartBtn','resumeBtn']) {
+  const b = $(id); if (!b) continue;
+  b.addEventListener('click', e => {
+    if (!personReady()) { e.stopImmediatePropagation(); e.preventDefault();
+      showWarn(true); }
+  }, true);
+}
+function showWarn(force) {
+  const now = performance.now();
+  const personGone = now - lastPersonAt > 1200;
+  let reason = '';
+  if (cameraState === 'none') reason = 'none';
+  else if (cameraState === 'denied') reason = 'denied';
+  else if (cameraState === 'blocked') reason = 'blocked';
+  else if (!baseline) reason = personGone ? 'noperson' : 'calibrating';
+  else if (personGone) reason = 'noperson';
+  const title = $('partyWarnTitle'), body = $('partyWarnBody');
+  const btn = $('partyWarnBtn');
+  if (!reason) { warn.style.display = 'none'; warnReason = ''; return; }
+  // While playing, only interrupt if the person really disappeared.
+  const playing = $('startOverlay').classList.contains('hidden')
+    && $('overOverlay').classList.contains('hidden')
+    && $('menuOverlay').classList.contains('hidden');
+  if (playing && !force && reason === 'calibrating') return;
+  if (playing && (reason === 'noperson' || reason === 'blocked')
+      && reason !== warnReason) $('menuBtn').click(); // auto-pause
+  if (reason !== warnReason) {
+    warnReason = reason;
+    const M = {
+      none: ['没有检测到摄像头',
+        '这台设备没有可用摄像头，或摄像头被其他程序占用。纯视觉模式需要摄像头，插上/释放摄像头后点下面重试。'],
+      denied: ['摄像头未授权',
+        '浏览器没有给摄像头权限。点下面按钮重新授权，或在地址栏的站点设置里允许摄像头。'],
+      blocked: ['摄像头可能被挡住了',
+        '画面几乎全黑。检查镜头盖、贴纸或遮挡物，确认镜头对着你、光线足够。'],
+      noperson: ['未检测到人',
+        '镜头里找不到人。退后到肩和髋都在画面里、正对镜头、光线足够，检测到人后自动解除。'],
+      calibrating: ['校准中',
+        '站直不动几秒完成校准，校准好才能开始。'],
+    }[reason];
+    title.textContent = M[0]; body.textContent = M[1];
+    btn.style.display = (reason === 'none' || reason === 'denied') ? '' : 'none';
+  }
+  warn.style.display = 'flex';
+}
+/* Blocked-camera detection: near-black, near-flat frame. */
+const probe = document.createElement('canvas'); probe.width = 32; probe.height = 24;
+setInterval(() => {
+  const v = $('partyVideo');
+  if (cameraState === 'ok' || cameraState === 'blocked') {
+    if (v.readyState >= 2 && v.videoWidth) {
+      const ctx = probe.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(v, 0, 0, 32, 24);
+      const d = ctx.getImageData(0, 0, 32, 24).data;
+      let sum = 0, sum2 = 0; const n = d.length / 4;
+      for (let i = 0; i < d.length; i += 4) {
+        const l = (d[i] + d[i+1] + d[i+2]) / 3; sum += l; sum2 += l * l;
+      }
+      const mean = sum / n, sd = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+      cameraState = (mean < 14 && sd < 10) ? 'blocked' : 'ok';
+    }
+  }
+  showWarn(false);
+}, 400);
 
 startCamera();
