@@ -72,7 +72,26 @@ warn.innerHTML = `<div style="background:#fff8ec;border:3px solid #c0392b;border
     color:#06280f;background:linear-gradient(180deg,#3df07c,#1fc957);border:0;
     border-radius:999px;padding:13px 34px;cursor:pointer">📷 重新开镜头</button></div>`;
 document.body.appendChild(warn);
-$('partyWarnBtn').onclick = () => { if (cameraState !== 'ok') startCamera(); };
+const video = $('partyVideo'), overlay = $('partyOverlay'), overlayCtx = overlay.getContext('2d');
+const tiltFill = $('tiltFill'), duckFill = $('duckFill'), statusEl = $('partyStatus');
+const warnTitle = $('partyWarnTitle'), warnBody = $('partyWarnBody'), warnBtn = $('partyWarnBtn');
+const startOverlay = $('startOverlay'), overOverlay = $('overOverlay'), menuOverlay = $('menuOverlay');
+const menuBtn = $('menuBtn'), resumeBtn = $('resumeBtn'), vrBtn = $('vrBtn');
+warnBtn.onclick = () => { if (cameraState !== 'ok') startCamera(); };
+
+let buttonRects = [], nextButtonRefresh = 0;
+const invalidateButtons = () => { nextButtonRefresh = 0; };
+const buttonObserver = new MutationObserver(invalidateButtons);
+for (const el of [startOverlay, overOverlay, menuOverlay, $('hud'), vrBtn])
+  if (el) buttonObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+addEventListener('resize', invalidateButtons);
+addEventListener('scroll', invalidateButtons, true);
+const styleValues = new WeakMap();
+const setStyle = (el, prop, value) => {
+  let values = styleValues.get(el);
+  if (!values) { values = {}; styleValues.set(el, values); }
+  if (values[prop] !== value) { el.style[prop] = value; values[prop] = value; }
+};
 
 let poseLM = null, handLM = null, delegateUsed = '', running = false;
 let lastVideoTime = -1, frameNo = 0;
@@ -85,7 +104,8 @@ let raiseSince = 0, raiseCooldownUntil = 0;
 let lastPersonAt = 0, cameraState = 'starting'; // starting|ok|blocked|none|denied
 let warnReason = '';
 
-const status = html => { $('partyStatus').innerHTML = html; };
+let lastStatus = '';
+const status = html => { if (html !== lastStatus) { statusEl.innerHTML = html; lastStatus = html; } };
 
 $('partyRecalib').onclick = () => {
   if (!poseLM) return;
@@ -110,7 +130,7 @@ async function startCamera() {
     document.body.appendChild(b);
     return;
   }
-  const v = $('partyVideo');
+  const v = video;
   v.srcObject = stream; await v.play();
   cameraState = 'loading';
   status('🎉 加载视觉模型中…');
@@ -145,7 +165,7 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floo
 
 function loop() {
   if (!running) return;
-  const v = $('partyVideo');
+  const v = video;
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop);
   else requestAnimationFrame(loop);
   if (v.readyState < 2 || v.currentTime === lastVideoTime) return;
@@ -160,7 +180,7 @@ function loop() {
 
   const lm = pose.landmarks && pose.landmarks[0];
   const wl = pose.worldLandmarks && pose.worldLandmarks[0];
-  drawOverlay(lm);
+  if (frameNo % 2 === 0) drawOverlay(lm);
   if (lm) { lastPersonAt = performance.now(); updateTorso(lm, wl); }
   if (hand) updateHand(hand.landmarks && hand.landmarks[0], lm);
 }
@@ -205,11 +225,12 @@ function updateTorso(lm, wl) {
   const lt = mapTilt(smooth.tilt, 8) * .5 + mapTilt(smooth.head, 10) * .5;
   party.lean = clamp(lt, -1, 1);
   party.duck = clamp(Math.max((smooth.y - 8) / 25, (smooth.fwd - 18) / 25), 0, 1);
-  const tf = $('tiltFill');
-  const p = party.lean * 50;
-  tf.style.left = (50 + Math.min(0, p)) + '%';
-  tf.style.width = Math.abs(p) + '%';
-  $('duckFill').style.width = (party.duck * 100) + '%';
+  if (frameNo % 2 === 0) {
+    const p = party.lean * 50;
+    setStyle(tiltFill, 'left', (50 + Math.min(0, p)) + '%');
+    setStyle(tiltFill, 'width', Math.abs(p) + '%');
+    setStyle(duckFill, 'width', (party.duck * 100) + '%');
+  }
 
   // Raised hand (either wrist well above shoulder) held 1s = pause/resume.
   const raised = Math.min(lm[15].y, lm[16].y) < sh.y - .12;
@@ -218,18 +239,18 @@ function updateTorso(lm, wl) {
     if (!raiseSince) raiseSince = now;
     else if (now - raiseSince >= 1000) {
       raiseSince = 0; raiseCooldownUntil = now + 2500;
-      const paused = !$('menuOverlay').classList.contains('hidden');
-      const playing = $('startOverlay').classList.contains('hidden')
-        && $('overOverlay').classList.contains('hidden') && !paused;
-      if (paused) $('resumeBtn').click();
-      else if (playing) $('menuBtn').click();
+      const paused = !menuOverlay.classList.contains('hidden');
+      const playing = startOverlay.classList.contains('hidden')
+        && overOverlay.classList.contains('hidden') && !paused;
+      if (paused) resumeBtn.click();
+      else if (playing) menuBtn.click();
     }
   } else if (!raised) raiseSince = 0;
 }
 
 function updateHand(lm, poseLm) {
   if (!lm) {
-    cursorEl.style.display = 'none';
+    setStyle(cursorEl, 'display', 'none');
     setHover(null);
     if (pinchState) { pinchState = false; cursorEl.classList.remove('pinching'); }
     pinchLock = null; dwellBtn = null;
@@ -246,13 +267,20 @@ function updateHand(lm, poseLm) {
     const a = Math.min(.9, .38 + speed / 160);
     cur.x += a * (x - cur.x); cur.y += a * (y - cur.y);
   }
-  cursorEl.style.display = 'block';
-  cursorEl.style.left = cur.x + 'px'; cursorEl.style.top = cur.y + 'px';
+  // Reuse layout reads between hand frames; overlay changes invalidate them.
+  const now = performance.now();
+  if (now >= nextButtonRefresh) {
+    buttonRects = [];
+    for (const b of document.querySelectorAll('.bigbtn,.subbtn,.hbtn,#partyRecalib,#vrBtn')) {
+      if (!b.classList.contains('hidden') && b.offsetParent !== null)
+        buttonRects.push({ b, r: b.getBoundingClientRect() });
+    }
+    nextButtonRefresh = now + 250;
+  }
+  setStyle(cursorEl, 'display', 'block');
+  setStyle(cursorEl, 'left', cur.x + 'px'); setStyle(cursorEl, 'top', cur.y + 'px');
   let found = null;
-  for (const b of document.querySelectorAll(
-      '.bigbtn,.subbtn,.hbtn,#partyRecalib,#vrBtn')) {
-    if (b.classList.contains('hidden') || b.offsetParent === null) continue;
-    const r = b.getBoundingClientRect();
+  for (const { b, r } of buttonRects) {
     if (cur.x >= r.left && cur.x <= r.right && cur.y >= r.top && cur.y <= r.bottom)
       found = b;
   }
@@ -260,14 +288,13 @@ function updateHand(lm, poseLm) {
   // Dwell fallback: hover a button 1.4s = click (party-friendly).
   if (found && found === dwellBtn) {
     const held = performance.now() - dwellSince;
-    cursorEl.style.boxShadow =
-      `0 0 0 ${Math.min(14, held / 100)}px rgba(255,214,10,.35)`;
-    if (held >= 1400) { dwellBtn = null; dwellSince = performance.now() + 99999; found.click(); }
+    setStyle(cursorEl, 'boxShadow', `0 0 0 ${Math.min(14, held / 100)}px rgba(255,214,10,.35)`);
+    if (held >= 1400) { dwellBtn = null; dwellSince = performance.now() + 99999; found.click(); invalidateButtons(); }
   } else { dwellBtn = found; dwellSince = performance.now();
-           cursorEl.style.boxShadow = ''; }
+           setStyle(cursorEl, 'boxShadow', ''); }
   if (!pinchState && ratio < .45) {
     pinchState = true; cursorEl.classList.add('pinching');
-    if (hoverBtn) hoverBtn.click();
+    if (hoverBtn) { hoverBtn.click(); invalidateButtons(); }
   } else if (pinchState && ratio > .62) {
     pinchState = false; cursorEl.classList.remove('pinching');
   }
@@ -281,9 +308,9 @@ function setHover(b) {
 }
 
 function drawOverlay(lm) {
-  const c = $('partyOverlay'), v = $('partyVideo');
+  const c = overlay, v = video;
   if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
-  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+  const ctx = overlayCtx; ctx.clearRect(0, 0, c.width, c.height);
   if (!lm) return;
   const P = i => [lm[i].x * c.width, lm[i].y * c.height];
   ctx.strokeStyle = '#2ee66b'; ctx.lineWidth = 3; ctx.beginPath();
@@ -317,16 +344,14 @@ function showWarn(force) {
   else if (cameraState === 'blocked') reason = 'blocked';
   else if (!baseline) reason = personGone ? 'noperson' : 'calibrating';
   else if (personGone) reason = 'noperson';
-  const title = $('partyWarnTitle'), body = $('partyWarnBody');
-  const btn = $('partyWarnBtn');
   if (!reason) { warn.style.display = 'none'; warnReason = ''; return; }
   // While playing, only interrupt if the person really disappeared.
-  const playing = $('startOverlay').classList.contains('hidden')
-    && $('overOverlay').classList.contains('hidden')
-    && $('menuOverlay').classList.contains('hidden');
+  const playing = startOverlay.classList.contains('hidden')
+    && overOverlay.classList.contains('hidden')
+    && menuOverlay.classList.contains('hidden');
   if (playing && !force && reason === 'calibrating') return;
   if (playing && (reason === 'noperson' || reason === 'blocked')
-      && reason !== warnReason) $('menuBtn').click(); // auto-pause
+      && reason !== warnReason) menuBtn.click(); // auto-pause
   if (reason !== warnReason) {
     warnReason = reason;
     const M = {
@@ -343,15 +368,15 @@ function showWarn(force) {
       calibrating: ['校准中',
         '站直不动几秒完成校准，校准好才能开始。'],
     }[reason];
-    title.textContent = M[0]; body.textContent = M[1];
-    btn.style.display = (reason === 'none' || reason === 'denied') ? '' : 'none';
+    warnTitle.textContent = M[0]; warnBody.textContent = M[1];
+    warnBtn.style.display = (reason === 'none' || reason === 'denied') ? '' : 'none';
   }
   warn.style.display = 'flex';
 }
 /* Blocked-camera detection: near-black, near-flat frame. */
 const probe = document.createElement('canvas'); probe.width = 32; probe.height = 24;
 setInterval(() => {
-  const v = $('partyVideo');
+  const v = video;
   if (cameraState === 'ok' || cameraState === 'blocked') {
     if (v.readyState >= 2 && v.videoWidth) {
       const ctx = probe.getContext('2d', { willReadFrequently: true });
