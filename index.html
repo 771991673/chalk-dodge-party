@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Party · チョーク避け Chalk Dodge</title>
+<title>Chalk Dodge</title>
 <meta name="theme-color" content="#234d38">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -9,106 +9,79 @@
 <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--panel-top:#fdf8ec;--panel-bottom:#f3e7cf;--panel-border:#7a5a34;--panel-ink:#33302a;--panel-green:#234d38;--button-red:#a82d22;--button-red-hover:#862319;--button-edge:#6f1d16;--chip-bg:#fff;--chip-border:#d8c9a8;--focus-ring:#176fa0}
-html,body{margin:0;height:100%;overflow:hidden;background:#1a1512;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-#game{position:fixed;inset:0}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
-#score{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:clamp(44px,9vw,76px);font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 22px rgba(0,0,0,.45);line-height:1;letter-spacing:.02em}
-#scoreLabel{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + clamp(48px,9.5vw,80px));left:50%;transform:translateX(-50%);color:#fff;font-weight:800;font-size:13px;letter-spacing:.35em;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-.hbtn{pointer-events:auto;position:absolute;top:max(12px,env(safe-area-inset-top));width:48px;height:48px;border-radius:14px;border:2px solid rgba(255,255,255,.75);background:rgba(30,40,35,.55);color:#fff;font-size:22px;font-weight:900;cursor:pointer;backdrop-filter:blur(4px)}
-#menuBtn{left:12px}#muteBtn{right:12px}
-#hint{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:94vw;text-align:center;color:#fff;background:rgba(25,35,30,.55);padding:8px 16px;border-radius:999px;font-size:clamp(12px,2.6vw,15px);font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.5)}
-#combo{position:absolute;top:24%;left:50%;transform:translateX(-50%);width:94vw;text-align:center;font-size:clamp(20px,5vw,34px);font-weight:900;color:#ffe45e;text-shadow:0 2px 0 #b3541e,0 4px 16px rgba(0,0,0,.5);opacity:0;transition:opacity .25s;pointer-events:none}
-.langrow{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0 2px;font-weight:800;color:#234d38;font-size:14px;flex-wrap:wrap}
-.langrow select{font:inherit;font-weight:800;color:#234d38;background:#fff;border:2px solid #7a5a34;border-radius:10px;padding:7px 10px;max-width:78vw;cursor:pointer}
-#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
-.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(18,24,20,.42)}
-.panel{background:linear-gradient(180deg,var(--panel-top),var(--panel-bottom));border:4px solid var(--panel-border);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.5);max-width:560px;width:100%;padding:26px 28px;text-align:center;color:var(--panel-ink);max-height:92vh;overflow:auto;touch-action:pan-y}
-.panel h1{margin:0;font-size:clamp(38px,9vw,62px);letter-spacing:.06em;color:#234d38}
-.panel h2{margin:2px 0 10px;font-size:clamp(15px,4vw,20px);letter-spacing:.42em;color:#c0392b}
-.panel p{margin:8px 0;line-height:1.65;font-size:15px}
-.chalkline{height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,#e74c3c 0 26px,#fff 26px 34px);margin:14px 6px}
-.bigbtn{display:inline-block;margin:10px 6px 6px;padding:16px 42px;max-width:100%;min-height:64px;font-size:25px;font-weight:900;color:#fff;background:var(--button-red);border:2px solid var(--button-edge);border-radius:999px;box-shadow:0 5px 0 var(--button-edge);cursor:pointer;font-family:inherit}
-.bigbtn:hover:not(:disabled){background:var(--button-red-hover)}
-.bigbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--button-edge)}
-.subbtn{display:inline-block;margin:10px 6px 2px;padding:13px 28px;font-size:16px;font-weight:800;color:var(--panel-green);background:var(--chip-bg);border:3px solid var(--panel-green);border-radius:999px;cursor:pointer;font-family:inherit}
-.subbtn:hover:not(:disabled){background:#e2eee5}.subbtn:active:not(:disabled){background:#c9dfce;transform:translateY(2px)}
-.bigbtn:focus-visible,.subbtn:focus-visible{outline:4px solid var(--focus-ring);outline-offset:3px}
-.bigbtn:disabled,.subbtn:disabled{color:#514d45;background:#d8d1c5;border-color:#938b7c;box-shadow:none;cursor:not-allowed}
-.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
-.control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;background:var(--chip-bg);border:2px solid var(--chip-border);border-radius:10px;color:var(--panel-green);font-size:18px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
-.control-icon{font-size:30px;line-height:1}
-.panel p.fallback{font-size:13px;line-height:1.4;color:#5e5547}
-#finalScore{font-size:clamp(56px,14vw,92px);font-weight:900;color:#c0392b;line-height:1}
-.hidden{display:none!important}
-#loading{position:fixed;inset:0;z-index:20;background:#234d38;color:#fff;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-weight:800;font-size:20px}
-#loading .bar{width:min(320px,70vw);height:12px;background:rgba(255,255,255,.25);border-radius:6px;overflow:hidden}
-#loading .fill{height:100%;width:0;background:#ffe45e;transition:width .2s}
-#selftest{position:fixed;left:8px;bottom:8px;z-index:30;background:rgba(0,0,0,.8);color:#7f7;font:12px monospace;padding:8px;white-space:pre-wrap;max-width:90vw}
-#vrBtn{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:15;padding:13px 26px;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(180deg,#2e7d5b,#234d38);border:2px solid rgba(255,255,255,.8);border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;font-family:inherit}
-#vrBtn:active{transform:translateY(2px)}
-body.xr-supported #hint{max-width:min(94vw,calc(100vw - 190px))}
-@media (max-width:560px){.panel{padding:20px 16px}.panel p{font-size:14px}.control{font-size:clamp(14px,3.8vw,18px)}.bigbtn{padding:14px 28px}}
-@media (prefers-reduced-motion:reduce){.panel,.panel .bigbtn,.panel .subbtn{transition:none!important;animation:none!important}}
+:root{--surface-body:#1c2e24;--surface-scrim:rgba(24,44,34,.28);--surface-base:#f3ede0;--surface-card:#fbf8f1;--surface-card-hover:#efe8d8;--surface-card-pressed:#e5dcc8;--surface-muted:#e8dfce;--surface-hud-card:rgba(251,248,241,.94);--surface-hint:rgba(251,248,241,.94);--surface-chalkboard:rgba(24,58,42,.94);--surface-guide:rgba(251,248,241,.72);--text-primary:#182c22;--text-secondary:#4a594f;--text-tertiary:#536057;--text-inverse:#fbf8f1;--text-inverse-muted:#dfeae3;--text-on-cta:#fff;--brand-green:#234d38;--brand-green-hover:#1b3d2c;--brand-green-tint:rgba(35,77,56,.10);--cta-bg:#c0392b;--cta-hover:#a93226;--cta-pressed:#8e271e;--cta-border:#962b20;--cta-disabled-bg:#e6ddd8;--cta-disabled-ink:#554844;--danger-bg:#fbeae7;--danger-border:#e3b9b3;--danger-ink:#8e271e;--warning-bg:#fbf0d9;--warning-border:#dec89a;--warning-ink:#7a4e08;--success-bg:#e0eee5;--success-border:#bdd4c5;--success-ink:#1a3d2c;--chip-lean-bg:#e0eee5;--chip-lean-border:#bdd4c5;--chip-lean-ink:#1a3d2c;--chip-duck-bg:#f6e9ce;--chip-duck-border:#dec89a;--chip-duck-ink:#5e3e0b;--chip-pinch-bg:#f8e2df;--chip-pinch-border:#e3b9b3;--chip-pinch-ink:#7b241c;--border-subtle:#d8cebc;--border-strong:#bfa98a;--border-chalk:rgba(251,248,241,.30);--ring-hover:0 0 0 2px var(--brand-green);--ring-selected:inset 0 0 0 2px var(--brand-green);--ring-focus:0 0 0 2px var(--surface-card),0 0 0 4px var(--brand-green);--shadow-pressed:inset 0 2px 4px rgba(24,44,34,.24);--shadow-low:0 2px 8px rgba(24,44,34,.12);--shadow-med:0 8px 24px rgba(24,44,34,.16);--shadow-high:0 16px 40px rgba(24,44,34,.22);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--radius-sm:6px;--radius-md:12px;--radius-lg:16px;--radius-xl:24px;--radius-full:9999px;--time-fast:125ms;--time-panel:300ms;--time-pulse:700ms;--ease-out:cubic-bezier(.22,1,.36,1);--type-sm:16px;--type-md:20px;--type-lg:24px;--type-xl:32px;--type-title:clamp(28px,6.2vh,48px);--type-hud:clamp(44px,6.5vw,64px);--target-touch:44px;--target-pinch:52px;--target-hud:64px;--target-cta:72px;--panel-width:620px;--panel-narrow:420px;--dock-width:268px;--icon-sm:20px;--icon-md:24px;--icon-lg:32px;--dot-size:12px;--meter-size:12px;--divider-size:4px;--divider-dash:20px;--divider-step:28px;--cursor-size:32px;--z-hud:10;--z-overlay:20;--z-dock:30;--z-toast:40;--z-cursor:50}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--surface-body);font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,"Noto Sans CJK SC","Noto Sans JP","Noto Sans KR",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--text-primary)}
+:lang(zh),:lang(ja),:lang(ko){letter-spacing:0!important;text-transform:none!important;line-height:1.28}
+button{font:inherit;cursor:pointer}button:disabled{cursor:not-allowed}#game{position:fixed;inset:0}canvas{display:block}.hidden{display:none!important}
+.overlay{position:fixed;inset:0;z-index:var(--z-overlay);display:flex;align-items:center;justify-content:center;gap:var(--space-6);padding:var(--space-6);background:var(--surface-scrim);overflow-y:auto;touch-action:pan-y}
+.panel{width:100%;max-width:var(--panel-width);padding:var(--space-6);background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-xl);box-shadow:var(--shadow-high);text-align:center;display:flex;flex-direction:column;gap:var(--space-3);animation:panel-in var(--time-panel) var(--ease-out)}
+.panel--narrow{max-width:var(--panel-narrow)}.panel h1,.panel p{margin:0}.panel h1{font-size:var(--type-title);line-height:1.2;text-wrap:balance;color:var(--brand-green);font-weight:900}.panel h1:lang(zh),.panel h1:lang(ja),.panel h1:lang(ko){line-height:1.28}.kicker{color:var(--cta-bg);font-size:var(--type-md);font-weight:900}.tagline{font-size:var(--type-md);font-weight:700;line-height:1.28}.chalkline{height:var(--divider-size);background:repeating-linear-gradient(90deg,var(--cta-bg) 0 var(--divider-dash),transparent var(--divider-dash) var(--divider-step));border-radius:var(--radius-full)}
+.lang-seg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-2)}.lang-seg button{min-width:0;min-height:var(--target-pinch);padding:var(--space-1);border:1px solid var(--border-subtle);border-radius:var(--radius-full);background:var(--surface-base);color:var(--text-primary);font-size:var(--type-sm);font-weight:800}.lang-seg button[aria-pressed=true]{background:var(--success-bg);box-shadow:var(--ring-selected)}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}.control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1);min-width:0;padding:var(--space-2);border:1px solid;border-radius:var(--radius-md);pointer-events:none;line-height:1.2}.control svg{width:var(--icon-lg);height:var(--icon-lg);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.control strong{font-size:var(--type-md);font-weight:800}.control span{font-size:var(--type-sm);font-weight:700}.control--lean{background:var(--chip-lean-bg);border-color:var(--chip-lean-border);color:var(--chip-lean-ink)}.control--duck{background:var(--chip-duck-bg);border-color:var(--chip-duck-border);color:var(--chip-duck-ink)}.control--pinch{background:var(--chip-pinch-bg);border-color:var(--chip-pinch-border);color:var(--chip-pinch-ink)}
+.bigbtn,.subbtn,.hbtn,#vrBtn{border:1px solid var(--border-strong);border-radius:var(--radius-md);font-weight:900;transition:background var(--time-fast),transform var(--time-fast),box-shadow var(--time-fast)}.bigbtn{width:100%;min-height:var(--target-cta);padding:var(--space-3) var(--space-4);font-size:var(--type-lg);white-space:normal;color:var(--text-on-cta);background:var(--cta-bg);border-color:var(--cta-border)}.subbtn{width:100%;min-height:calc(var(--target-pinch) + var(--space-1));padding:var(--space-2) var(--space-4);font-size:var(--type-md);color:var(--text-primary);background:var(--surface-base)}
+button:hover:not(:disabled),button.is-hover:not(:disabled){box-shadow:var(--ring-hover);background:var(--surface-card-hover)}.lang-seg button[aria-pressed=true]:hover,.lang-seg button[aria-pressed=true].is-hover{box-shadow:var(--ring-selected),var(--ring-hover)}.bigbtn:hover:not(:disabled),.bigbtn.is-hover:not(:disabled){background:var(--cta-hover)}button:active:not(:disabled),button.is-pressed:not(:disabled){transform:scale(.98);box-shadow:var(--shadow-pressed);background:var(--surface-card-pressed)}.bigbtn:active:not(:disabled),.bigbtn.is-pressed:not(:disabled){background:var(--cta-pressed)}button:focus-visible{outline:none;box-shadow:var(--ring-focus)}button:disabled{background:var(--cta-disabled-bg);color:var(--cta-disabled-ink);border-color:var(--border-subtle);box-shadow:none}.btn-stack{display:grid;gap:var(--space-2)}
+.alert-banner{padding:var(--space-2) var(--space-3);border:1px solid var(--danger-border);border-radius:var(--radius-md);background:var(--danger-bg);color:var(--danger-ink);font-size:var(--type-sm);font-weight:700;animation:banner-in var(--time-panel) var(--ease-out)}.alert-banner.warning{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning-ink)}
+.cam-dock{width:100%;max-width:var(--dock-width);flex:none;padding:var(--space-3);display:grid;gap:var(--space-2);background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);box-shadow:var(--shadow-med);z-index:var(--z-dock)}.cam-status{display:flex;align-items:center;gap:var(--space-2);font-size:var(--type-sm);font-weight:800}.cam-dot{width:var(--dot-size);height:var(--dot-size);border-radius:var(--radius-full);background:var(--danger-ink);flex:none}.cam-dock[data-state=ready] .cam-dot{background:var(--brand-green)}.cam-dock[data-state=calibrating] .cam-dot{background:var(--warning-ink);animation:pulse var(--time-pulse) infinite alternate}.cam-preview{position:relative;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-muted);display:grid;place-items:center}.cam-preview svg{width:var(--icon-lg);height:var(--icon-lg);stroke:var(--text-tertiary);fill:none;stroke-width:2}.cam-preview video,.cam-preview canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.cam-preview video:not([data-live=true]),.cam-preview video:not([data-live=true])+canvas{visibility:hidden}.cam-guide{position:absolute;inset:var(--space-3);border:2px dashed var(--surface-guide);border-radius:var(--radius-md);pointer-events:none}.cam-meters{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}.meter{font-size:var(--type-sm);font-weight:800}.track{position:relative;height:var(--meter-size);margin-top:var(--space-1);background:var(--surface-muted);border-radius:var(--radius-full);overflow:hidden}.track .fill{position:absolute;top:0;bottom:0;background:var(--brand-green);border-radius:var(--radius-full)}.cam-dock .subbtn{font-size:var(--type-sm);min-height:var(--target-pinch)}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:var(--z-hud)}.hud-score{position:absolute;top:var(--space-6);left:50%;transform:translateX(-50%);padding:var(--space-2) var(--space-6);text-align:center;color:var(--text-inverse);background:var(--surface-chalkboard);border:1px solid var(--border-chalk);border-radius:var(--radius-lg)}#score{font-size:var(--type-hud);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}#score.bump{animation:bump var(--time-panel) var(--ease-out)}#scoreLabel{font-size:var(--type-sm);font-weight:800;color:var(--text-inverse-muted);text-transform:uppercase}.hbtn{pointer-events:auto;position:absolute;top:var(--space-6);width:var(--target-hud);height:var(--target-hud);background:var(--surface-hud-card);color:var(--text-primary);font-size:var(--type-xl)}#menuBtn{left:var(--space-6)}#muteBtn{right:var(--space-6)}#muteBtn[aria-pressed=true]{background:var(--danger-bg);color:var(--danger-ink);border-color:var(--danger-border)}#hint{position:absolute;bottom:var(--space-6);left:50%;transform:translateX(-50%);max-width:94vw;padding:var(--space-3) var(--space-5);border:1px solid var(--border-subtle);border-radius:var(--radius-full);background:var(--surface-hint);font-size:var(--type-md);font-weight:700;text-align:center;pointer-events:none;transition:opacity var(--time-panel)}#hint.fade{opacity:0}#combo{position:absolute;top:24%;left:50%;transform:translateX(-50%);width:94vw;text-align:center;font-size:var(--type-xl);font-weight:900;color:var(--text-inverse);opacity:0;transition:opacity var(--time-panel);pointer-events:none}
+#finalScore{font-size:var(--target-hud);font-weight:900;color:var(--brand-green);font-variant-numeric:tabular-nums;line-height:1}.stat-row{display:flex;justify-content:center;gap:var(--space-2);flex-wrap:wrap}.stat-pill{padding:var(--space-2) var(--space-3);background:var(--surface-muted);border:1px solid var(--border-subtle);border-radius:var(--radius-full);font-weight:800;font-size:var(--type-sm)}
+#partyCursor{position:fixed;z-index:var(--z-cursor);width:var(--cursor-size);height:var(--cursor-size);border:2px solid var(--brand-green);border-radius:var(--radius-full);background:var(--surface-guide);transform:translate(-50%,-50%);pointer-events:none;display:none}#partyCursor.is-approach{background:var(--warning-bg);border-color:var(--warning-ink)}#partyCursor.is-pinch{background:var(--danger-bg);border-color:var(--danger-ink);transform:translate(-50%,-50%) scale(.8)}
+#flash{position:fixed;inset:0;background:var(--text-on-cta);opacity:0;pointer-events:none;z-index:var(--z-hud)}#loading{position:fixed;inset:0;z-index:var(--z-toast);background:var(--brand-green);color:var(--text-inverse);display:flex;flex-direction:column;gap:var(--space-4);align-items:center;justify-content:center;font-weight:800;font-size:var(--type-md)}#loading .bar{width:min(320px,70vw);height:var(--meter-size);background:var(--border-chalk);border-radius:var(--radius-sm);overflow:hidden}#loading .fill{height:100%;width:0;background:var(--surface-card);transition:width var(--time-panel)}#selftest{position:fixed;left:var(--space-2);bottom:var(--space-2);z-index:var(--z-toast);background:var(--surface-chalkboard);color:var(--text-inverse);font:12px monospace;padding:var(--space-2);white-space:pre-wrap;max-width:90vw}#vrBtn{position:fixed;right:var(--space-6);bottom:var(--space-6);z-index:var(--z-hud);padding:var(--space-3) var(--space-6);min-height:var(--target-pinch);color:var(--text-primary);background:var(--surface-card)}
+@keyframes panel-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}@keyframes banner-in{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}@keyframes pulse{to{opacity:.4}}@keyframes bump{50%{transform:scale(1.12)}}
+@media(min-width:900px){.control span,#scoreLabel{font-size:var(--type-md)}.panel--narrow .lang-seg{gap:0}}@media(min-width:1260px){.cam-dock{position:fixed;left:var(--space-6);bottom:var(--space-6)}}@media(min-width:900px) and (max-width:1259px){.overlay{display:grid;grid-template-columns:var(--dock-width) minmax(0,var(--panel-width));align-content:center}.panel{grid-column:2;grid-row:1}.cam-dock{grid-column:1;grid-row:1;align-self:end}}@media(max-width:899px){.overlay{flex-direction:column;justify-content:flex-start}.panel,.cam-dock{flex:none}.cam-dock{max-width:var(--panel-width)}}@media(max-width:599px){.lang-seg{grid-template-columns:repeat(4,minmax(0,1fr))}.lang-seg button{min-height:var(--target-touch)}}@media(max-width:559px){.overlay{padding:var(--space-3)}.panel{padding:var(--space-4)}.controls{grid-template-columns:1fr}.control{flex-direction:row;justify-content:flex-start;text-align:left}.control span{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
 <div id="game"></div>
 <div id="hud" class="hidden">
   <button class="hbtn" id="menuBtn" aria-label="menu">☰</button>
-  <button class="hbtn" id="muteBtn" aria-label="mute">♪</button>
-  <div id="score">0</div><div id="scoreLabel" data-i18n="scoreLabel">回避 DODGED</div>
+  <button class="hbtn" id="muteBtn" aria-label="mute" aria-pressed="false">♪</button>
+  <div class="hud-score"><div id="score">0</div><div id="scoreLabel" data-i18n="scoreLabel">DODGED</div></div>
   <div id="combo"></div>
-  <div id="hint" data-i18n="hint">←→ ドラッグで避ける ・ ↑ ドラッグ / W長押しで伏せる</div>
+  <div id="hint" data-i18n="hint">Lean and duck to dodge · Raise a hand to pause</div>
 </div>
 <div id="flash"></div>
 
 <div class="overlay" id="startOverlay"><div class="panel">
-  <h1 data-i18n="title">チョーク避け</h1><h2 data-i18n="subtitle">CHALK DODGE</h2>
+  <div class="lang-seg" role="group" data-lang-group></div>
+  <h1 data-i18n="title">Chalk Dodge</h1><div class="kicker" data-i18n="subtitle">CLASS IS IN SESSION</div>
   <div class="chalkline"></div>
-  <p data-i18n="tagline">先生の赤チョークを避け続けろ！どこまで生き残れる？</p>
+  <p class="tagline" data-i18n="tagline">Dodge the teachers' red chalk!</p>
   <div class="controls">
-    <div class="control"><span class="control-icon" aria-hidden="true">↔️</span><span data-i18n="bodyLean">体を傾けて避ける</span></div>
-    <div class="control"><span class="control-icon" aria-hidden="true">🧎</span><span data-i18n="bodyDuck">しゃがんで伏せる</span></div>
-    <div class="control"><span class="control-icon" aria-hidden="true">🤏</span><span data-i18n="bodyTap">つまむ・かざして押す</span></div>
+    <div class="control control--lean"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="19" cy="6" r="3"/><path d="M17 11l-5 8 5 4m-3-7 8 3m-5 4-2 6M4 13h5m-5 0 2-2m-2 2 2 2"/></svg><strong data-i18n="leanVerb">LEAN</strong><span data-i18n="leanCue">Dodge sideways</span></div>
+    <div class="control control--duck"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="19" cy="7" r="3"/><path d="M18 11l-7 6 8 3 4 7m-12-10-4 9h8M26 9v9m0 0-3-3m3 3 3-3"/></svg><strong data-i18n="duckVerb">DUCK</strong><span data-i18n="duckCue">Crouch down</span></div>
+    <div class="control control--pinch"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 16V7a2 2 0 0 1 4 0v7m0-4a2 2 0 0 1 4 0v5m0-3a2 2 0 0 1 4 0v8c0 5-3 8-8 8h-2c-3 0-5-2-7-5l-2-4a2 2 0 0 1 3-2l4 4"/><path d="M25 5l2-2m-1 6h3"/></svg><strong data-i18n="pinchVerb">PINCH</strong><span data-i18n="pinchCue">Choose buttons</span></div>
   </div>
-  <button class="bigbtn" id="startBtn" data-i18n="start">授業開始 ▶</button>
-  <p class="fallback" data-i18n="fallbackControls">キー操作：← → / A D で移動、↑ / W で伏せる。ドラッグもOK</p>
-  <div class="langrow"><label for="langSelectStart" data-i18n="langLabel">言語</label>
-    <select id="langSelectStart" class="langSelect" aria-label="Language"></select></div>
-  <p style="font-size:13px;color:#7a6a4f" data-i18n="moreTeachers">避けた数が増えると先生も増える…最大5人！曲がるチョークに注意。</p>
-  <p style="font-size:13px;color:#7a6a4f" data-i18n="stylesLine"></p>
-  <p style="font-weight:800;color:#c0392b" data-i18n="rule">自分に直接当たった時だけ負け！クラスメイトや机に当たると、その人が吹っ飛ぶけどゲームは続く！</p>
-  <p id="bestLine" style="font-weight:900;color:#234d38"></p>
+  <div class="alert-banner hidden" role="status"></div>
+  <button class="bigbtn" id="startBtn" data-i18n="start" disabled>Start</button>
 </div></div>
 
-<div class="overlay hidden" id="menuOverlay"><div class="panel">
-  <h1 style="font-size:36px" data-i18n="paused">一時停止</h1><h2 data-i18n="pausedSub">PAUSED</h2>
-  <div class="controls">
-    <div class="control"><span class="control-icon" aria-hidden="true">↔️</span><span data-i18n="bodyLean">体を傾けて避ける</span></div>
-    <div class="control"><span class="control-icon" aria-hidden="true">🧎</span><span data-i18n="bodyDuck">しゃがんで伏せる</span></div>
-    <div class="control"><span class="control-icon" aria-hidden="true">🤏</span><span data-i18n="bodyTap">つまむ・かざして押す</span></div>
-  </div>
-  <p class="fallback" data-i18n="fallbackControls">キー操作：← → / A D で移動、↑ / W で伏せる。ドラッグもOK</p>
-  <p data-i18n="pauseRule">赤チョークが自分の頭・体に直接当たった時だけ終了。クラスメイトや机に当たると人が吹っ飛ぶけど続行！伏せ続けると弧を描いて飛んでくる！</p>
-  <p style="font-size:13px;color:#7a6a4f" data-i18n="stylesLine"></p>
-  <div class="langrow"><label for="langSelectMenu" data-i18n="langLabel">言語</label>
-    <select id="langSelectMenu" class="langSelect" aria-label="Language"></select></div>
-  <button class="bigbtn" id="resumeBtn" data-i18n="resume">再開 ▶</button><br>
-  <button class="subbtn" id="restartBtn" data-i18n="restart">最初から</button>
+<div class="overlay hidden" id="menuOverlay"><div class="panel panel--narrow">
+  <div class="lang-seg" role="group" data-lang-group></div>
+  <h1 data-i18n="paused">Paused</h1>
+  <div class="alert-banner hidden" role="status"></div>
+  <div class="btn-stack"><button class="bigbtn" id="resumeBtn" data-i18n="resume" disabled>Resume</button>
+  <button class="subbtn" id="restartBtn" data-i18n="restart" disabled>Restart</button></div>
 </div></div>
 
-<div class="overlay hidden" id="overOverlay"><div class="panel">
-  <h1 style="color:#c0392b" data-i18n="hitTitle">命中！</h1><h2 data-i18n="hitSub">HIT!</h2>
+<div class="overlay hidden" id="overOverlay"><div class="panel panel--narrow">
+  <div class="lang-seg" role="group" data-lang-group></div>
+  <h1 data-i18n="hitTitle">Hit!</h1>
   <div id="finalScore">0</div>
-  <p style="font-weight:800;margin:2px" data-i18n="dodgedUnit">本 避けた！</p>
-  <p id="overBest" style="color:#7a6a4f;font-weight:800"></p>
-  <div class="chalkline"></div>
-  <button class="bigbtn" id="retryBtn" data-i18n="retry">もう一度</button>
+  <div class="stat-row"><span class="stat-pill" data-i18n="dodgedUnit">chalks dodged</span><span class="stat-pill" id="overBest"></span></div>
+  <div class="alert-banner hidden" role="status"></div>
+  <button class="bigbtn" id="retryBtn" data-i18n="retry" disabled>Retry</button>
 </div></div>
 
-<button id="vrBtn" class="hidden">Enter VR</button>
-<div id="loading"><div data-i18n="loading">教室を準備中…</div><div class="bar"><div class="fill" id="loadFill"></div></div></div>
+<div class="cam-dock" id="partyHud" data-state="starting">
+  <div class="cam-status"><span class="cam-dot" aria-hidden="true"></span><span id="partyStatus"></span></div>
+  <div class="cam-preview" id="partyPreview"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 8h17v16H4zM21 13l7-4v14l-7-4M3 3l26 26"/></svg><video id="partyVideo" autoplay playsinline muted></video><canvas id="partyOverlay"></canvas><div class="cam-guide"></div></div>
+  <div class="cam-meters"><div class="meter"><span data-i18n="leanVerb">Lean</span><div class="track"><div class="fill" id="tiltFill"></div></div></div><div class="meter"><span data-i18n="duckVerb">Duck</span><div class="track"><div class="fill" id="duckFill"></div></div></div></div>
+  <button class="subbtn" id="partyRecalib" data-i18n="recalibrate">Recalibrate</button>
+</div>
+<div id="partyCursor" aria-hidden="true"></div>
+<button id="vrBtn" class="hidden">Enter immersive view</button>
+<div id="loading"><div data-i18n="loading">Loading classroom…</div><div class="bar"><div class="fill" id="loadFill"></div></div></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -135,22 +108,22 @@ zh:{title:'躲粉笔',subtitle:'チョーク避け · CHALK DODGE',tagline:'老�
  langLabel:'语言',start:'开始上课 ▶',best:'最高纪录：{n} 根',paused:'暂停',pausedSub:'PAUSED',
  pauseRule:'红粉笔直接打中你的头或身体才会结束。打中同学或桌子，人会被弹飞，但游戏继续！一直趴着的话，粉笔会划出弧线飞过来！',
  resume:'继续 ▶',restart:'重新开始',hitTitle:'打中了！',hitSub:'HIT!',dodgedUnit:'根粉笔成功躲开',retry:'再来一次',
- scoreLabel:'躲避 DODGED',hint:'🎉 倾斜身体躲粉笔 · 蹲下伏低 · 举手暂停',loading:'正在准备教室…',
+ scoreLabel:'躲避',hint:'倾斜和下蹲躲避 · 举手暂停',loading:'正在准备教室…',
  menuAria:'菜单',muteAria:'静音',
  popClassmate:'同学被弹飞了！',popDesk:'桌子中弹，人飞了！',popPlayerDesk:'你的桌子中弹——你飞了，但没输！',
  popEmptyDesk:'空桌子飞了！',popClose:'好险！',popDodged:'躲开了！',popTeacher:'第 {n} 位老师来了！',
  popVolley:'齐射！',popStart:'开始上课！',popMilestone:'已躲开 {n} 根！',
  xrHint:'捏合手指选择 · 身体左右倾斜、向下趴来躲避'},
-en:{title:'Chalk Dodge',subtitle:'チョーク避け',tagline:"Dodge the teachers' red chalk! How long can you survive?",
+en:{title:'Chalk Dodge',subtitle:'CHALK DODGE',tagline:"Dodge the teachers' red chalk! How long can you survive?",
  bodyLean:'Lean to dodge',bodyDuck:'Crouch to duck',bodyTap:'Pinch or hold over button',
  fallbackControls:'Also: ← → / A D to lean, ↑ / W to duck, or drag.',
  moreTeachers:'More dodges = more teachers (up to 5), faster & curving chalk!',
  stylesLine:'Teachers throw straight, lobbed, sidearm and curving chalk from different angles — read the windup!',
  rule:'You only lose if chalk hits YOU directly! Hit a classmate or a desk and that person goes flying — but the game goes on!',
- langLabel:'Language',start:'Start class ▶',best:'Best: {n} chalks',paused:'Paused',pausedSub:'一時停止',
+ langLabel:'Language',start:'Start class ▶',best:'Best: {n} chalks',paused:'Paused',pausedSub:'PAUSED',
  pauseRule:'Only a direct hit on your head or body ends the game. Classmates and desks send people flying, but play continues! Stay ducked and they lob it over your desk!',
- resume:'Resume ▶',restart:'Restart',hitTitle:'Hit!',hitSub:'命中！',dodgedUnit:'chalks dodged',retry:'Retry',
- scoreLabel:'DODGED',hint:'🎉 倾斜身体躲粉笔 · 蹲下伏低 · 举手暂停',loading:'Loading classroom…',
+ resume:'Resume ▶',restart:'Restart',hitTitle:'Hit!',hitSub:'HIT!',dodgedUnit:'chalks dodged',retry:'Retry',
+ scoreLabel:'DODGED',hint:'Lean and duck to dodge · Raise a hand to pause',loading:'Loading classroom…',
  menuAria:'Menu',muteAria:'Mute',
  popClassmate:'Classmate down!',popDesk:'Desk hit — they flew!',popPlayerDesk:'Your desk got hit — you flew, but you live!',
  popEmptyDesk:'Empty desk launched!',popClose:'So close!',popDodged:'Dodged!',popTeacher:'Teacher #{n} has arrived!',
@@ -165,7 +138,7 @@ ja:{title:'チョーク避け',subtitle:'CHALK DODGE',tagline:'先生の赤チ�
  langLabel:'言語',start:'授業開始 ▶',best:'ベスト記録：{n}本',paused:'一時停止',pausedSub:'PAUSED',
  pauseRule:'赤チョークが自分の頭・体に直接当たった時だけ終了。クラスメイトや机に当たると人が吹っ飛ぶけど続行！伏せ続けると弧を描いて飛んでくる！',
  resume:'再開 ▶',restart:'最初から',hitTitle:'命中！',hitSub:'HIT!',dodgedUnit:'本 避けた！',retry:'もう一度',
- scoreLabel:'回避 DODGED',hint:'🎉 倾斜身体躲粉笔 · 蹲下伏低 · 举手暂停',loading:'教室を準備中…',
+ scoreLabel:'回避',hint:'傾いてしゃがんで回避 · 手を上げて一時停止',loading:'教室を準備中…',
  menuAria:'メニュー',muteAria:'ミュート',
  popClassmate:'クラスメイトが吹っ飛んだ！',popDesk:'机に命中、人も吹っ飛んだ！',popPlayerDesk:'自分の机に命中——吹っ飛んだけど負けてない！',
  popEmptyDesk:'空の机が吹っ飛んだ！',popClose:'ギリギリ！',popDodged:'回避！',popTeacher:'先生が増えた！{n}人目！',
@@ -180,7 +153,7 @@ ko:{title:'분필 피하기',subtitle:'チョーク避け · CHALK DODGE',taglin
  langLabel:'언어',start:'수업 시작 ▶',best:'최고 기록: {n}개',paused:'일시정지',pausedSub:'PAUSED',
  pauseRule:'빨간 분필이 내 머리나 몸에 직접 맞을 때만 종료. 친구나 책상에 맞으면 사람이 날아가지만 계속된다! 계속 숙이고 있으면 포물선으로 날아온다!',
  resume:'계속 ▶',restart:'처음부터',hitTitle:'맞았다!',hitSub:'HIT!',dodgedUnit:'개 피했다!',retry:'다시 하기',
- scoreLabel:'피한 횟수 DODGED',hint:'🎉 倾斜身体躲粉笔 · 蹲下伏低 · 举手暂停',loading:'교실 준비 중…',
+ scoreLabel:'피한 횟수',hint:'기울이고 숙여 피하기 · 손을 들어 일시정지',loading:'교실 준비 중…',
  menuAria:'메뉴',muteAria:'음소거',
  popClassmate:'친구가 날아갔다!',popDesk:'책상에 명중, 사람도 날아갔다!',popPlayerDesk:'내 책상에 명중——날아갔지만 지지 않았다!',
  popEmptyDesk:'빈 책상이 날아갔다!',popClose:'아슬아슬!',popDodged:'피했다!',popTeacher:'{n}번째 선생님 등장!',
@@ -195,7 +168,7 @@ es:{title:'Esquiva la tiza',subtitle:'チョーク避け · CHALK DODGE',tagline
  langLabel:'Idioma',start:'Empezar la clase ▶',best:'Récord: {n} tizas',paused:'Pausa',pausedSub:'PAUSED',
  pauseRule:'Solo un impacto directo en tu cabeza o cuerpo termina el juego. Compañeros y pupitres salen volando, ¡pero sigues jugando! Si te agachas mucho, la lanzarán por encima del pupitre.',
  resume:'Seguir ▶',restart:'Reiniciar',hitTitle:'¡Te dio!',hitSub:'HIT!',dodgedUnit:'tizas esquivadas',retry:'Otra vez',
- scoreLabel:'ESQUIVADAS',hint:'🎉 倾斜身体躲粉笔 · 蹲下伏低 · 举手暂停',loading:'Preparando el aula…',
+ scoreLabel:'ESQUIVADAS',hint:'Inclínate y agáchate · Levanta la mano para pausar',loading:'Preparando el aula…',
  menuAria:'Menú',muteAria:'Silencio',
  popClassmate:'¡Compañero por los aires!',popDesk:'¡Al pupitre, y salió volando!',popPlayerDesk:'¡Dio en tu pupitre: vuelas, pero no pierdes!',
  popEmptyDesk:'¡Pupitre vacío lanzado!',popClose:'¡Por poco!',popDodged:'¡Esquivada!',popTeacher:'¡Llegó el profesor n.º {n}!',
@@ -210,7 +183,7 @@ fr:{title:'Esquive la craie',subtitle:'チョーク避け · CHALK DODGE',taglin
  langLabel:'Langue',start:'Commencer le cours ▶',best:'Record : {n} craies',paused:'Pause',pausedSub:'PAUSED',
  pauseRule:'Seul un impact direct sur ta tête ou ton corps termine la partie. Camarades et bureaux s’envolent, mais ça continue ! Reste baissé et ils lobent par-dessus le bureau !',
  resume:'Reprendre ▶',restart:'Recommencer',hitTitle:'Touché !',hitSub:'HIT!',dodgedUnit:'craies esquivées',retry:'Réessayer',
- scoreLabel:'ESQUIVÉES',hint:'🎉 倾斜身体躲粉笔 · 蹲下伏低 · 举手暂停',loading:'Préparation de la classe…',
+ scoreLabel:'ESQUIVÉES',hint:'Penche-toi et baisse-toi · Lève la main pour la pause',loading:'Préparation de la classe…',
  menuAria:'Menu',muteAria:'Muet',
  popClassmate:'Camarade envolé !',popDesk:'Bureau touché, il s’envole !',popPlayerDesk:'Ton bureau est touché : tu voles, mais tu vis !',
  popEmptyDesk:'Bureau vide lancé !',popClose:'De justesse !',popDodged:'Esquivée !',popTeacher:'Le prof n° {n} arrive !',
@@ -225,13 +198,27 @@ de:{title:'Kreide ausweichen',subtitle:'チョーク避け · CHALK DODGE',tagli
  langLabel:'Sprache',start:'Unterricht starten ▶',best:'Rekord: {n} Kreiden',paused:'Pause',pausedSub:'PAUSED',
  pauseRule:'Nur ein direkter Treffer an Kopf oder Körper beendet das Spiel. Mitschüler und Tische fliegen davon, aber es geht weiter! Bleibst du geduckt, werfen sie im Bogen über den Tisch!',
  resume:'Weiter ▶',restart:'Neustart',hitTitle:'Getroffen!',hitSub:'HIT!',dodgedUnit:'Kreiden ausgewichen',retry:'Nochmal',
- scoreLabel:'AUSGEWICHEN',hint:'🎉 倾斜身体躲粉笔 · 蹲下伏低 · 举手暂停',loading:'Klassenzimmer wird vorbereitet…',
+ scoreLabel:'AUSGEWICHEN',hint:'Lehnen und ducken · Hand heben für Pause',loading:'Klassenzimmer wird vorbereitet…',
  menuAria:'Menü',muteAria:'Stumm',
  popClassmate:'Mitschüler fliegt davon!',popDesk:'Tisch getroffen – Person fliegt!',popPlayerDesk:'Dein Tisch getroffen – du fliegst, aber lebst!',
  popEmptyDesk:'Leerer Tisch gestartet!',popClose:'Knapp daneben!',popDodged:'Ausgewichen!',popTeacher:'Lehrer Nr. {n} ist da!',
  popVolley:'SALVE!',popStart:'Unterricht beginnt!',popMilestone:'{n} ausgewichen!',
  xrHint:'Zwicken zum Wählen · Lehnen und ducken zum Ausweichen'},
 };
+Object.assign(I18N.en,{subtitle:'CLASS IS IN SESSION',tagline:'Dodge the teachers’ red chalk!',start:'Start',cameraRetry:'Retry Camera',waiting:'Waiting…',resume:'Resume',retry:'Retry',leanVerb:'Lean',leanCue:'Dodge sideways',duckVerb:'Duck',duckCue:'Crouch down',pinchVerb:'Pinch',pinchCue:'Choose buttons',hint:'Lean and duck to dodge · Raise a hand to pause',recalibrate:'Recalibrate',camStarting:'Starting camera…',camLoading:'Getting ready…',camReady:'Ready to play',camNone:'No camera found',camDenied:'Camera permission denied',camBlocked:'Camera is covered',camNoPerson:'No person detected',camCalibrating:'Calibrating…',camError:'Camera unavailable',alertNone:'Connect or free the camera, then retry.',alertDenied:'Allow camera access in your browser, then retry.',alertBlocked:'Uncover the camera and check the light.',alertNoPerson:'Step back so your shoulders and hips are visible.',alertError:'Could not get ready. Please retry.',unmuteAria:'Unmute'});
+Object.assign(I18N.zh,{subtitle:'上课啦',tagline:'躲开老师的红粉笔！',start:'开始',cameraRetry:'开镜头',waiting:'等待中…',resume:'继续',retry:'再来一次',leanVerb:'倾斜',leanCue:'左右躲避',duckVerb:'下蹲',duckCue:'蹲下躲避',pinchVerb:'捏合',pinchCue:'选择按钮',hint:'倾斜和下蹲躲避 · 举手暂停',recalibrate:'重新校准',camStarting:'正在打开镜头…',camLoading:'准备中…',camReady:'准备好了',camNone:'没有检测到镜头',camDenied:'镜头权限被拒绝',camBlocked:'镜头被遮挡',camNoPerson:'没有检测到人',camCalibrating:'正在校准…',camError:'镜头不可用',alertNone:'连接或释放镜头后重试。',alertDenied:'请在浏览器中允许镜头权限后重试。',alertBlocked:'请移开遮挡物并检查光线。',alertNoPerson:'请后退，让肩膀和臀部进入画面。',alertError:'准备失败，请重试。',unmuteAria:'取消静音'});
+Object.assign(I18N.ja,{subtitle:'授業開始！',tagline:'先生の赤いチョークを避けよう！',start:'スタート',cameraRetry:'カメラ',waiting:'待機中…',resume:'再開',retry:'もう一度',leanVerb:'傾く',leanCue:'左右に避ける',duckVerb:'しゃがむ',duckCue:'低くかがむ',pinchVerb:'つまむ',pinchCue:'ボタンを選ぶ',hint:'傾いてしゃがんで回避 · 手を上げて一時停止',recalibrate:'再調整',camStarting:'カメラを起動中…',camLoading:'準備中…',camReady:'準備完了',camNone:'カメラがありません',camDenied:'カメラが許可されていません',camBlocked:'カメラが遮られています',camNoPerson:'人が見つかりません',camCalibrating:'調整中…',camError:'カメラを使えません',alertNone:'カメラを接続して再試行してください。',alertDenied:'ブラウザでカメラを許可して再試行してください。',alertBlocked:'カメラの遮りと明るさを確認してください。',alertNoPerson:'肩と腰が映るように下がってください。',alertError:'準備できませんでした。再試行してください。',unmuteAria:'消音解除'});
+Object.assign(I18N.ko,{subtitle:'수업 시작!',tagline:'선생님의 빨간 분필을 피하세요!',start:'시작',cameraRetry:'카메라',waiting:'기다리는 중…',resume:'계속',retry:'다시 하기',leanVerb:'기울이기',leanCue:'옆으로 피하기',duckVerb:'숙이기',duckCue:'쪼그려 피하기',pinchVerb:'집기',pinchCue:'버튼 선택',hint:'기울이고 숙여 피하기 · 손을 들어 일시정지',recalibrate:'다시 조정',camStarting:'카메라 켜는 중…',camLoading:'준비 중…',camReady:'준비 완료',camNone:'카메라가 없습니다',camDenied:'카메라 권한이 거부됨',camBlocked:'카메라가 가려짐',camNoPerson:'사람이 보이지 않음',camCalibrating:'조정 중…',camError:'카메라를 사용할 수 없음',alertNone:'카메라를 연결한 뒤 다시 시도하세요.',alertDenied:'브라우저에서 카메라를 허용한 뒤 다시 시도하세요.',alertBlocked:'카메라 가림과 조명을 확인하세요.',alertNoPerson:'어깨와 엉덩이가 보이도록 뒤로 물러나세요.',alertError:'준비하지 못했습니다. 다시 시도하세요.',unmuteAria:'음소거 해제'});
+Object.assign(I18N.es,{subtitle:'¡EMPIEZA LA CLASE!',tagline:'¡Esquiva la tiza roja de los profes!',start:'Jugar',cameraRetry:'Cámara',waiting:'Esperando…',resume:'Seguir',retry:'Otra vez',leanVerb:'Inclínate',leanCue:'Esquiva a los lados',duckVerb:'Agáchate',duckCue:'Baja el cuerpo',pinchVerb:'Pellizca',pinchCue:'Elige botones',hint:'Inclínate y agáchate · Levanta la mano para pausar',recalibrate:'Recalibrar',camStarting:'Iniciando cámara…',camLoading:'Preparando…',camReady:'Todo listo',camNone:'No hay cámara',camDenied:'Permiso de cámara denegado',camBlocked:'Cámara tapada',camNoPerson:'No se detecta a nadie',camCalibrating:'Calibrando…',camError:'Cámara no disponible',alertNone:'Conecta o libera la cámara y vuelve a intentar.',alertDenied:'Permite la cámara en el navegador y vuelve a intentar.',alertBlocked:'Destapa la cámara y comprueba la luz.',alertNoPerson:'Aléjate hasta que se vean hombros y caderas.',alertError:'No se pudo preparar. Vuelve a intentar.',unmuteAria:'Activar sonido'});
+Object.assign(I18N.fr,{subtitle:'LE COURS COMMENCE !',tagline:'Esquive la craie rouge des profs !',start:'Jouer',cameraRetry:'Caméra',waiting:'En attente…',resume:'Reprendre',retry:'Réessayer',leanVerb:'Penche-toi',leanCue:'Esquive de côté',duckVerb:'Baisse-toi',duckCue:'Accroupis-toi',pinchVerb:'Pince',pinchCue:'Choisis un bouton',hint:'Penche-toi et baisse-toi · Lève la main pour la pause',recalibrate:'Recalibrer',camStarting:'Démarrage caméra…',camLoading:'Préparation…',camReady:'Prêt à jouer',camNone:'Aucune caméra',camDenied:'Accès caméra refusé',camBlocked:'Caméra masquée',camNoPerson:'Personne détectée',camCalibrating:'Calibrage…',camError:'Caméra indisponible',alertNone:'Branche ou libère la caméra, puis réessaie.',alertDenied:'Autorise la caméra dans le navigateur, puis réessaie.',alertBlocked:'Découvre la caméra et vérifie la lumière.',alertNoPerson:'Recule pour montrer tes épaules et tes hanches.',alertError:'Préparation impossible. Réessaie.',unmuteAria:'Activer le son'});
+Object.assign(I18N.de,{subtitle:'DER UNTERRICHT BEGINNT!',tagline:'Weiche der roten Kreide aus!',start:'Starten',cameraRetry:'Kamera an',waiting:'Bitte warten…',resume:'Weiter',retry:'Nochmal',leanVerb:'Lehnen',leanCue:'Seitlich ausweichen',duckVerb:'Ducken',duckCue:'Geh in die Hocke',pinchVerb:'Kneifen',pinchCue:'Knöpfe auswählen',hint:'Lehnen und ducken · Hand heben für Pause',recalibrate:'Neu kalibrieren',camStarting:'Kamera startet…',camLoading:'Vorbereitung…',camReady:'Bereit zum Spielen',camNone:'Keine Kamera gefunden',camDenied:'Kamerazugriff verweigert',camBlocked:'Kamera verdeckt',camNoPerson:'Keine Person erkannt',camCalibrating:'Kalibrierung…',camError:'Kamera nicht verfügbar',alertNone:'Kamera anschließen oder freigeben und erneut versuchen.',alertDenied:'Kamera im Browser erlauben und erneut versuchen.',alertBlocked:'Kamera freilegen und Licht prüfen.',alertNoPerson:'Geh zurück, bis Schultern und Hüfte sichtbar sind.',alertError:'Vorbereitung fehlgeschlagen. Bitte erneut versuchen.',unmuteAria:'Ton einschalten'});
+Object.assign(I18N.en,{enterView:'Enter immersive view',exitView:'Exit immersive view'});
+Object.assign(I18N.zh,{enterView:'进入沉浸模式',exitView:'退出沉浸模式'});
+Object.assign(I18N.ja,{enterView:'没入モードへ',exitView:'没入モードを終了'});
+Object.assign(I18N.ko,{enterView:'몰입 모드 시작',exitView:'몰입 모드 종료'});
+Object.assign(I18N.es,{enterView:'Entrar en modo inmersivo',exitView:'Salir del modo inmersivo'});
+Object.assign(I18N.fr,{enterView:'Entrer en mode immersif',exitView:'Quitter le mode immersif'});
+Object.assign(I18N.de,{enterView:'Immersive Ansicht starten',exitView:'Immersive Ansicht verlassen'});
 let lang=(()=>{const q=params.get('lang');
   if(q&&I18N[q])return q;
   try{const saved=localStorage.getItem('chalkDodgeLang');if(saved&&I18N[saved])return saved;}catch(e){}
@@ -239,16 +226,20 @@ let lang=(()=>{const q=params.get('lang');
   return I18N[nav]?nav:'en';})();
 function t(key,vars){let s=(I18N[lang]&&I18N[lang][key])||I18N.en[key]||key;
   if(vars)for(const k in vars)s=s.replace('{'+k+'}',vars[k]);return s;}
+window.__partyText=t;
 function applyLang(){
   document.documentElement.lang=lang==='zh'?'zh-CN':lang;
+  document.title=t('title');
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
-  document.querySelectorAll('.langSelect').forEach(sel=>{sel.value=lang;});
+  document.querySelectorAll('[data-lang-group]').forEach(group=>{group.setAttribute('aria-label',t('langLabel'));group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));});
   const mb=document.getElementById('menuBtn'),ub=document.getElementById('muteBtn');
   if(mb)mb.setAttribute('aria-label',t('menuAria'));
-  if(ub)ub.setAttribute('aria-label',t('muteAria'));
-  try{if(game.best>0)document.getElementById('bestLine').textContent=t('best',{n:game.best});
+  if(ub)ub.setAttribute('aria-label',t(ub.getAttribute('aria-pressed')==='true'?'unmuteAria':'muteAria'));
+  document.getElementById('vrBtn').textContent=t(window.__chalkPresenting?'exitView':'enterView');
+  try{
   const ob=document.getElementById('overBest');
   if(ob&&ob.textContent)ob.textContent=t('best',{n:game.best});}catch(e){}
+  window.dispatchEvent(new Event('party-language'));
 }
 function setLang(code,persist=true){
   if(!I18N[code])return;lang=code;
@@ -1315,7 +1306,12 @@ function checkTeacherRamp(){
   }
 }
 function updateScore(){
-  document.getElementById('score').textContent=game.score;
+  const score=document.getElementById('score');
+  if(game.score>0&&score.textContent!==String(game.score)){
+    score.classList.remove('bump');void score.offsetWidth;score.classList.add('bump');
+    document.getElementById('hint').classList.add('fade');
+  }
+  score.textContent=game.score;
 }
 let comboTimer=null,comboLockUntil=0;
 function showCombo(txt,hold=1300,lock=false){
@@ -1844,6 +1840,8 @@ function startGame(){bgmPlay();
   game.state='playing';game.startedAt=game.time;
   $('startOverlay').classList.add('hidden');$('overOverlay').classList.add('hidden');
   $('menuOverlay').classList.add('hidden');$('hud').classList.remove('hidden');
+  $('hint').classList.remove('fade');clearTimeout(window.__hintTimer);
+  window.__hintTimer=setTimeout(()=>$('hint').classList.add('fade'),5000);
   showCombo(t('popStart'));
 }
 function showGameOver(){
@@ -1860,12 +1858,12 @@ $('retryBtn').onclick=startGame;
 $('restartBtn').onclick=startGame;
 $('resumeBtn').onclick=resumeGame;
 $('menuBtn').onclick=pauseGame;
-$('muteBtn').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'✕':'♪';bgm.muted=muted;if(muted)bgm.pause();else{ensureAudio();bgmPlay();sfx.click();}};
-/* language switchers (start + pause), instant, persisted */
-document.querySelectorAll('.langSelect').forEach(sel=>{
-  for(const code of Object.keys(LANG_NAMES)){
-    const o=document.createElement('option');o.value=code;o.textContent=LANG_NAMES[code];sel.appendChild(o);}
-  sel.onchange=()=>{ensureAudio();sfx.click();setLang(sel.value);};
+$('muteBtn').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'♪̸':'♪';e.currentTarget.setAttribute('aria-pressed',String(muted));e.currentTarget.setAttribute('aria-label',t(muted?'unmuteAria':'muteAria'));bgm.muted=muted;if(muted)bgm.pause();else{ensureAudio();bgmPlay();sfx.click();}};
+/* Language buttons are available on every menu. */
+document.querySelectorAll('[data-lang-group]').forEach(group=>{
+  for(const [code,label] of Object.entries({en:'EN',zh:'中',ja:'日',ko:'한',es:'ES',fr:'FR',de:'DE'})){
+    const b=document.createElement('button');b.type='button';b.dataset.lang=code;b.textContent=label;b.setAttribute('aria-label',LANG_NAMES[code]);
+    b.onclick=()=>{ensureAudio();sfx.click();setLang(code);};group.appendChild(b);}
 });
 applyLang();
 
@@ -1891,7 +1889,7 @@ el.addEventListener('pointermove',e=>{
 const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;game.leanTarget=0;game.duckTarget=0;}};
 el.addEventListener('pointerup',endDrag);el.addEventListener('pointercancel',endDrag);
 // Let long panels scroll on touch while keeping game gestures contained.
-document.addEventListener('touchmove',e=>{if(!e.target.closest('.panel'))e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.overlay'))e.preventDefault();},{passive:false});
 function pollKeys(){
   if(window.__party&&window.__party.active){
     game.leanTarget=window.__party.lean;game.duckTarget=window.__party.duck;return;}
@@ -2341,7 +2339,7 @@ function xrFrame(frame,dt){
 renderer.xr.addEventListener('sessionstart',()=>{
   xr.presenting=true;window.__chalkPresenting=true;xr.calibrated=false;xr.palmUp=false;xr.hover=null;
   xr.pinch.left=xr.pinch.right=false;xr.pendingSelect.length=0;
-  $('vrBtn').textContent='Exit VR';
+  $('vrBtn').textContent=t('exitView');
   const session=renderer.xr.getSession();
   if(session){
     session.addEventListener('selectstart',e=>{
@@ -2360,7 +2358,7 @@ renderer.xr.addEventListener('sessionend',()=>{
   camPos.set(0,1.42,1.17);camLook.set(0,1.45,-4);
   if(player)player.root.visible=true;
   game.leanTarget=0;game.duckTarget=0;
-  $('vrBtn').textContent='Enter VR';
+  $('vrBtn').textContent=t('enterView');
 });
 async function enterVR(){
   if(!navigator.xr)return;

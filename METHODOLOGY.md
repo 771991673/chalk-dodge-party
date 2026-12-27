@@ -58,6 +58,27 @@ support, larger primary buttons, touch-scrollable panels. Verification:
 `node --check` PASS; selftest 145/0; headless screenshots EN + ZH non-blank;
 mobile layout/touch and no-camera gate checked. Diff: +46/−20, one file.
 
+### Round 5 — UI redesign from master consultation (2026-12-28)
+
+The developer judged the UI too ugly and ordered a master consultation
+first: Gemini Helium in Google AI Studio (cloud browser, English, four
+before-screenshots, two rounds — design direction, then hostile-review
+corrections). Full spec preserved in `docs/master-ui-consultation.md`.
+Junie then implemented the final spec: bright classroom-noticeboard design
+(cream paper, chalkboard green, red chalk; green = brand/success only,
+red = the one primary action), semantic design tokens, language segmented
+control, pastel SVG-icon control chips, camera dock + inline alert banner
+replacing the giant warning modal and black preview box, all strings in
+all 7 languages from one i18n dictionary (zero hardcoded Chinese in EN
+UI), chalkboard HUD score card, 64px HUD buttons, pause/game-over cards,
+pinch hover/pressed states, reduced-motion support. Invariants untouched:
+no-person gate distinctions, 1.5° deadzone, pinch anti-drift, self-hosted
+MediaPipe, `window.__party` contract. Verification: `node --check` both
+files PASS; headless `?selftest=1` 145 PASS / 0 FAIL; before/after
+screenshots 1280×720 + 390×844 (start EN/ZH, mobile, HUD, pause,
+game-over) visually compared — no clipping/overlap, dock clear of panel.
+Diff: +153/−223, two files (`index.html`, `party/vision.js`).
+
 ## Verification discipline
 
 Every round: Junie self-verified (syntax, headless `?selftest=1`, screenshots
@@ -68,7 +89,7 @@ developer's manual checks and are not claimed here.
 
 ## Tools
 
-- Junie CLI 26.12.2 with JetBrains AI Ultimate (the four rounds above).
+- Junie CLI 26.12.2 with JetBrains AI Ultimate (the five rounds above).
 - `.junie/guidelines.md` — standing project rules Junie followed.
 - Three.js (vendored), MediaPipe tasks-vision (self-hosted), Polyfork GLB
   classroom assets (CC BY 4.0, see ASSETS.md), Cloudflare Pages hosting.

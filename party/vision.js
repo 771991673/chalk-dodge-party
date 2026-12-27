@@ -7,77 +7,12 @@ window.__party = party;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = id => document.getElementById(id);
 
-const css = document.createElement('style');
-css.textContent = `
-#partyHud{position:fixed;left:12px;bottom:12px;z-index:56;display:flex;flex-direction:column;
-  gap:6px;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-#partyPreview{position:relative;width:150px;border-radius:14px;overflow:hidden;
-  border:2px solid rgba(255,255,255,.75);background:#000;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-#partyVideo{width:100%;display:block;transform:scaleX(-1)}
-#partyOverlay{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
-#partyStatus{background:rgba(18,24,20,.82);color:#fff;border:1px solid rgba(255,255,255,.35);
-  border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;max-width:300px;line-height:1.45}
-#partyStatus b{color:#2ee66b}
-#partyMeters{display:flex;gap:6px}
-.meter{flex:1;background:rgba(18,24,20,.82);border:1px solid rgba(255,255,255,.35);
-  border-radius:10px;padding:5px 8px;color:#fff;font-size:11px;font-weight:800}
-.meter .track{position:relative;height:8px;background:rgba(255,255,255,.18);border-radius:99px;margin-top:3px}
-.meter .fill{position:absolute;top:0;bottom:0;background:#2ee66b;border-radius:99px}
-#partyCursor{position:fixed;z-index:60;width:34px;height:34px;border-radius:50%;
-  border:3px solid #2ee66b;background:rgba(46,230,107,.15);transform:translate(-50%,-50%);
-  pointer-events:none;display:none;box-shadow:0 0 18px rgba(46,230,107,.55)}
-#partyCursor::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;
-  border-radius:50%;background:#2ee66b;transform:translate(-50%,-50%)}
-#partyCursor.onBtn{border-color:#ffd60a;background:rgba(255,214,10,.18)}
-#partyCursor.pinching{width:20px;height:20px;background:rgba(46,230,107,.55)}
-.partyHover{outline:4px solid #ffd60a!important;outline-offset:3px;
-  transform:scale(1.07)!important;transition:transform 125ms}
-#partyCamBtn{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;
-  font:inherit;font-size:19px;font-weight:900;color:#06280f;cursor:pointer;
-  background:linear-gradient(180deg,#3df07c,#1fc957);border:0;border-radius:999px;
-  padding:15px 38px;box-shadow:0 8px 24px rgba(46,230,107,.4)}
-#partyRecalib{pointer-events:auto;cursor:pointer;background:rgba(18,24,20,.82);color:#fff;
-  border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:6px 10px;
-  font-size:12px;font-weight:800;text-align:center}
-`;
-document.head.appendChild(css);
-
-const hud = document.createElement('div');
-hud.id = 'partyHud';
-hud.innerHTML = `
-  <div id="partyPreview"><video id="partyVideo" autoplay playsinline muted></video>
-    <canvas id="partyOverlay"></canvas></div>
-  <div id="partyMeters">
-    <div class="meter">倾斜<div class="track"><div class="fill" id="tiltFill"></div></div></div>
-    <div class="meter">蹲下<div class="track"><div class="fill" id="duckFill" style="left:0"></div></div></div>
-  </div>
-  <div id="partyStatus">🎉 Party 模式：开镜头中…</div>
-  <button id="partyRecalib">重新校准（站直后捏这里）</button>`;
-document.body.appendChild(hud);
-const cursorEl = document.createElement('div');
-cursorEl.id = 'partyCursor';
-document.body.appendChild(cursorEl);
-const warn = document.createElement('div');
-warn.id = 'partyWarn';
-warn.style.cssText = `position:fixed;inset:0;z-index:55;display:none;align-items:center;
-  justify-content:center;background:rgba(10,14,12,.55);padding:18px;
-  font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif`;
-warn.innerHTML = `<div style="background:#fff8ec;border:3px solid #c0392b;border-radius:20px;
-  max-width:520px;width:100%;padding:26px 28px;text-align:center;
-  box-shadow:0 18px 50px rgba(0,0,0,.45)">
-  <div style="font-size:44px;line-height:1">⚠️</div>
-  <h2 id="partyWarnTitle" style="color:#c0392b;font-size:26px;margin:8px 0">未检测到人</h2>
-  <p id="partyWarnBody" style="color:#4a3b28;font-size:16px;line-height:1.6;font-weight:600"></p>
-  <button id="partyWarnBtn" style="margin-top:16px;font:inherit;font-size:17px;font-weight:900;
-    color:#06280f;background:linear-gradient(180deg,#3df07c,#1fc957);border:0;
-    border-radius:999px;padding:13px 34px;cursor:pointer">📷 重新开镜头</button></div>`;
-document.body.appendChild(warn);
+const hud = $('partyHud'), cursorEl = $('partyCursor');
 const video = $('partyVideo'), overlay = $('partyOverlay'), overlayCtx = overlay.getContext('2d');
 const tiltFill = $('tiltFill'), duckFill = $('duckFill'), statusEl = $('partyStatus');
-const warnTitle = $('partyWarnTitle'), warnBody = $('partyWarnBody'), warnBtn = $('partyWarnBtn');
 const startOverlay = $('startOverlay'), overOverlay = $('overOverlay'), menuOverlay = $('menuOverlay');
 const menuBtn = $('menuBtn'), resumeBtn = $('resumeBtn'), vrBtn = $('vrBtn');
-warnBtn.onclick = () => { if (cameraState !== 'ok') startCamera(); };
+const text = key => window.__partyText ? window.__partyText(key) : '';
 
 let buttonRects = [], nextButtonRefresh = 0;
 const invalidateButtons = () => { nextButtonRefresh = 0; };
@@ -104,16 +39,14 @@ let raiseSince = 0, raiseCooldownUntil = 0;
 let lastPersonAt = 0, cameraState = 'starting'; // starting|ok|blocked|none|denied
 let warnReason = '';
 
-let lastStatus = '';
-const status = html => { if (html !== lastStatus) { statusEl.innerHTML = html; lastStatus = html; } };
-
 $('partyRecalib').onclick = () => {
-  if (!poseLM) return;
+  if (!poseLM || $('partyRecalib').disabled) return;
   baseline = null; calib = []; party.active = false;
-  status('🎉 站直不动，重新校准中…');
+  showWarn(false);
 };
 
 async function startCamera() {
+  cameraState = 'starting'; showWarn(false);
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -123,17 +56,14 @@ async function startCamera() {
   } catch (e) {
     cameraState = (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')
       ? 'none' : 'denied';
-    status('🎉 需要镜头才能纯视觉玩。点下面按钮授权（只需一次）。');
-    const b = document.createElement('button');
-    b.id = 'partyCamBtn'; b.textContent = '📷 开镜头开始 Party';
-    b.onclick = () => { b.remove(); startCamera(); };
-    document.body.appendChild(b);
+    showWarn(false);
     return;
   }
   const v = video;
   v.srcObject = stream; await v.play();
+  v.dataset.live = 'true';
   cameraState = 'loading';
-  status('🎉 加载视觉模型中…');
+  showWarn(false);
   try {
     const vision = await import('./vendor/vision_bundle.mjs');
     const fileset = await vision.FilesetResolver.forVisionTasks(
@@ -150,11 +80,12 @@ async function startCamera() {
     try { poseLM = await mkPose('GPU'); handLM = await mkHand('GPU'); delegateUsed = 'GPU'; }
     catch (e) { poseLM = await mkPose('CPU'); handLM = await mkHand('CPU'); delegateUsed = 'CPU'; }
   } catch (e) {
-    status('🎉 模型加载失败：' + e.message + '（仍可用鼠标/键盘玩）');
+    stream.getTracks().forEach(track => track.stop()); v.dataset.live = 'false';
+    cameraState = 'error'; showWarn(false);
     return;
   }
   cameraState = 'ok';
-  status('🎉 退后到肩和髋入镜，<b>站直校准中…</b>');
+  showWarn(false);
   running = true;
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop);
   else requestAnimationFrame(loop);
@@ -200,15 +131,12 @@ function updateTorso(lm, wl) {
   }
   if (!baseline) {
     calib.push({ hipY: hip.y, torsoLen, tilt, headTilt });
-    const left = Math.max(0, 3 - Math.floor(calib.length / 30));
-    status(`🎉 站直不动，校准中… <b>${left}</b>`);
     if (calib.length >= 90) {
       baseline = { hipY: median(calib.map(s => s.hipY)),
                    torsoLen: median(calib.map(s => s.torsoLen)),
                    tilt0: median(calib.map(s => s.tilt)),
                    head0: median(calib.map(s => s.headTilt)) };
       calib = []; party.active = true;
-      status(`🎉 校准完成（${delegateUsed}）！<b>倾斜头/身体躲、蹲下伏低、捏合点按钮、举手暂停</b>`);
     }
     return;
   }
@@ -252,13 +180,15 @@ function updateHand(lm, poseLm) {
   if (!lm) {
     setStyle(cursorEl, 'display', 'none');
     setHover(null);
-    if (pinchState) { pinchState = false; cursorEl.classList.remove('pinching'); }
+    if (pinchState) pinchState = false;
+    cursorEl.classList.remove('is-pinch', 'is-approach');
     pinchLock = null; dwellBtn = null;
     return;
   }
   const ratio = dist(lm[4], lm[8]) / (dist(lm[0], lm[9]) || 1e-6);
   if (!pinchLock && ratio < .62 && cur) pinchLock = { ...cur };
   if (pinchLock && ratio > .74 && !pinchState) pinchLock = null;
+  cursorEl.classList.toggle('is-approach', !!pinchLock && !pinchState);
   if (!pinchLock) {
     const rx = .5 + (.5 - lm[8].x) * 1.15, ry = .5 + (lm[8].y - .5) * 1.15;
     const x = clamp(rx, 0, 1) * innerWidth, y = clamp(ry, 0, 1) * innerHeight;
@@ -271,8 +201,8 @@ function updateHand(lm, poseLm) {
   const now = performance.now();
   if (now >= nextButtonRefresh) {
     buttonRects = [];
-    for (const b of document.querySelectorAll('.bigbtn,.subbtn,.hbtn,#partyRecalib,#vrBtn')) {
-      if (!b.classList.contains('hidden') && b.offsetParent !== null)
+    for (const b of document.querySelectorAll('.bigbtn,.subbtn,.hbtn,.lang-seg button,#vrBtn')) {
+      if (!b.disabled && !b.classList.contains('hidden') && b.offsetParent !== null)
         buttonRects.push({ b, r: b.getBoundingClientRect() });
     }
     nextButtonRefresh = now + 250;
@@ -281,30 +211,29 @@ function updateHand(lm, poseLm) {
   setStyle(cursorEl, 'left', cur.x + 'px'); setStyle(cursorEl, 'top', cur.y + 'px');
   let found = null;
   for (const { b, r } of buttonRects) {
-    if (cur.x >= r.left && cur.x <= r.right && cur.y >= r.top && cur.y <= r.bottom)
+    if (!b.disabled && cur.x >= r.left && cur.x <= r.right && cur.y >= r.top && cur.y <= r.bottom && b.contains(document.elementFromPoint(cur.x, cur.y)))
       found = b;
   }
   setHover(found);
   // Dwell fallback: hover a button 1.4s = click (party-friendly).
   if (found && found === dwellBtn) {
     const held = performance.now() - dwellSince;
-    setStyle(cursorEl, 'boxShadow', `0 0 0 ${Math.min(14, held / 100)}px rgba(255,214,10,.35)`);
     if (held >= 1400) { dwellBtn = null; dwellSince = performance.now() + 99999; found.click(); invalidateButtons(); }
-  } else { dwellBtn = found; dwellSince = performance.now();
-           setStyle(cursorEl, 'boxShadow', ''); }
+  } else { dwellBtn = found; dwellSince = performance.now(); }
   if (!pinchState && ratio < .45) {
-    pinchState = true; cursorEl.classList.add('pinching');
+    pinchState = true; cursorEl.classList.add('is-pinch'); cursorEl.classList.remove('is-approach');
+    if (hoverBtn) hoverBtn.classList.add('is-pressed');
     if (hoverBtn) { hoverBtn.click(); invalidateButtons(); }
   } else if (pinchState && ratio > .62) {
-    pinchState = false; cursorEl.classList.remove('pinching');
+    pinchState = false; cursorEl.classList.remove('is-pinch');
+    if (hoverBtn) hoverBtn.classList.remove('is-pressed');
   }
 }
 function setHover(b) {
   if (b === hoverBtn) return;
-  if (hoverBtn) hoverBtn.classList.remove('partyHover');
+  if (hoverBtn) hoverBtn.classList.remove('is-hover', 'is-pressed');
   hoverBtn = b;
-  if (hoverBtn) hoverBtn.classList.add('partyHover');
-  cursorEl.classList.toggle('onBtn', !!hoverBtn);
+  if (hoverBtn) { hoverBtn.classList.add('is-hover'); if (pinchState) hoverBtn.classList.add('is-pressed'); }
 }
 
 function drawOverlay(lm) {
@@ -325,54 +254,57 @@ function drawOverlay(lm) {
 
 /* Gate: no person detected -> cannot start/resume. Applies to pinch,
    dwell and mouse clicks alike. */
-const personReady = () => party.active
+const personReady = () => cameraState === 'ok' && party.active
   && performance.now() - lastPersonAt < 1200;
 for (const id of ['startBtn','retryBtn','restartBtn','resumeBtn']) {
   const b = $(id); if (!b) continue;
   b.addEventListener('click', e => {
     if (!personReady()) { e.stopImmediatePropagation(); e.preventDefault();
-      showWarn(true); }
+      if (['none','denied','error'].includes(cameraState) && id !== 'restartBtn') startCamera();
+      else showWarn(true); }
   }, true);
 }
 function showWarn(force) {
   const now = performance.now();
   const personGone = now - lastPersonAt > 1200;
   let reason = '';
-  if (cameraState === 'loading' || cameraState === 'starting') reason = 'loading';
+  if (cameraState === 'starting') reason = 'starting';
+  else if (cameraState === 'loading') reason = 'loading';
   else if (cameraState === 'none') reason = 'none';
   else if (cameraState === 'denied') reason = 'denied';
   else if (cameraState === 'blocked') reason = 'blocked';
+  else if (cameraState === 'error') reason = 'error';
   else if (!baseline) reason = personGone ? 'noperson' : 'calibrating';
   else if (personGone) reason = 'noperson';
-  if (!reason) { warn.style.display = 'none'; warnReason = ''; return; }
   // While playing, only interrupt if the person really disappeared.
   const playing = startOverlay.classList.contains('hidden')
     && overOverlay.classList.contains('hidden')
     && menuOverlay.classList.contains('hidden');
-  if (playing && !force && reason === 'calibrating') return;
   if (playing && (reason === 'noperson' || reason === 'blocked')
       && reason !== warnReason) menuBtn.click(); // auto-pause
-  if (reason !== warnReason) {
-    warnReason = reason;
-    const M = {
-      loading: ['模型加载中…',
-        '正在加载姿态和手部追踪模型，第一次打开需要几秒。加载好会自动进入校准。'],
-      none: ['没有检测到摄像头',
-        '这台设备没有可用摄像头，或摄像头被其他程序占用。纯视觉模式需要摄像头，插上/释放摄像头后点下面重试。'],
-      denied: ['摄像头未授权',
-        '浏览器没有给摄像头权限。点下面按钮重新授权，或在地址栏的站点设置里允许摄像头。'],
-      blocked: ['摄像头可能被挡住了',
-        '画面几乎全黑。检查镜头盖、贴纸或遮挡物，确认镜头对着你、光线足够。'],
-      noperson: ['未检测到人',
-        '镜头里找不到人。退后到肩和髋都在画面里、正对镜头、光线足够，检测到人后自动解除。'],
-      calibrating: ['校准中',
-        '站直不动几秒完成校准，校准好才能开始。'],
-    }[reason];
-    warnTitle.textContent = M[0]; warnBody.textContent = M[1];
-    warnBtn.style.display = (reason === 'none' || reason === 'denied') ? '' : 'none';
+  warnReason = reason;
+  const active = [startOverlay, menuOverlay, overOverlay].find(el => !el.classList.contains('hidden'));
+  if (active && hud.parentElement !== active) { active.appendChild(hud); invalidateButtons(); }
+  hud.classList.toggle('hidden', !active);
+  $('partyRecalib').disabled = !personReady() || !active;
+  hud.dataset.state = reason || 'ready';
+  const keys = {starting:'camStarting',loading:'camLoading',none:'camNone',denied:'camDenied',blocked:'camBlocked',error:'camError',noperson:'camNoPerson',calibrating:'camCalibrating'};
+  statusEl.textContent = text(keys[reason] || 'camReady');
+  video.dataset.live = (cameraState === 'ok' || cameraState === 'loading') ? 'true' : 'false';
+  const alertKeys = {none:'alertNone',denied:'alertDenied',blocked:'alertBlocked',noperson:'alertNoPerson',error:'alertError'};
+  document.querySelectorAll('.alert-banner').forEach(el => {
+    el.classList.toggle('hidden', !alertKeys[reason]);
+    el.classList.toggle('warning', reason === 'noperson');
+    if (alertKeys[reason]) el.textContent = text(alertKeys[reason]);
+  });
+  const retryCamera = ['none','denied','error'].includes(reason);
+  for (const [id,key] of [['startBtn','start'],['retryBtn','retry'],['resumeBtn','resume'],['restartBtn','restart']]) {
+    const b = $(id), primary = id !== 'restartBtn';
+    b.disabled = !personReady() && !(retryCamera && primary);
+    b.textContent = text(retryCamera && primary ? 'cameraRetry' : !personReady() && primary ? 'waiting' : key);
   }
-  warn.style.display = 'flex';
 }
+addEventListener('party-language', () => queueMicrotask(() => showWarn(false)));
 /* Blocked-camera detection: near-black, near-flat frame. */
 const probe = document.createElement('canvas'); probe.width = 32; probe.height = 24;
 setInterval(() => {
