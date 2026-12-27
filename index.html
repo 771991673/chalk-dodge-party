@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--panel-top:#fdf8ec;--panel-bottom:#f3e7cf;--panel-border:#7a5a34;--panel-ink:#33302a;--panel-green:#234d38;--button-red:#a82d22;--button-red-hover:#862319;--button-edge:#6f1d16;--chip-bg:#fff;--chip-border:#d8c9a8;--focus-ring:#176fa0}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a1512;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #game{position:fixed;inset:0}canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -22,16 +23,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1512;font-family:"H
 .langrow select{font:inherit;font-weight:800;color:#234d38;background:#fff;border:2px solid #7a5a34;border-radius:10px;padding:7px 10px;max-width:78vw;cursor:pointer}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
 .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(18,24,20,.42)}
-.panel{background:linear-gradient(180deg,#fdf8ec,#f3e7cf);border:4px solid #7a5a34;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.5);max-width:560px;width:100%;padding:26px 28px;text-align:center;color:#33302a;max-height:92vh;overflow:auto}
+.panel{background:linear-gradient(180deg,var(--panel-top),var(--panel-bottom));border:4px solid var(--panel-border);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.5);max-width:560px;width:100%;padding:26px 28px;text-align:center;color:var(--panel-ink);max-height:92vh;overflow:auto;touch-action:pan-y}
 .panel h1{margin:0;font-size:clamp(38px,9vw,62px);letter-spacing:.06em;color:#234d38}
 .panel h2{margin:2px 0 10px;font-size:clamp(15px,4vw,20px);letter-spacing:.42em;color:#c0392b}
 .panel p{margin:8px 0;line-height:1.65;font-size:15px}
 .chalkline{height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,#e74c3c 0 26px,#fff 26px 34px);margin:14px 6px}
-.bigbtn{display:inline-block;margin:10px 6px 2px;padding:15px 42px;font-size:21px;font-weight:900;color:#fff;background:linear-gradient(180deg,#e85d4a,#c0392b);border:0;border-radius:999px;box-shadow:0 6px 0 #7e241a,0 12px 24px rgba(0,0,0,.3);cursor:pointer;font-family:inherit}
-.bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #7e241a}
-.subbtn{display:inline-block;margin:10px 6px 2px;padding:13px 28px;font-size:16px;font-weight:800;color:#234d38;background:#fff;border:3px solid #234d38;border-radius:999px;cursor:pointer;font-family:inherit}
-.keys{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
-.keys span{background:#fff;border:2px solid #d8c9a8;border-bottom-width:4px;border-radius:10px;padding:6px 12px;font-weight:800;font-size:13px}
+.bigbtn{display:inline-block;margin:10px 6px 6px;padding:16px 42px;max-width:100%;min-height:64px;font-size:25px;font-weight:900;color:#fff;background:var(--button-red);border:2px solid var(--button-edge);border-radius:999px;box-shadow:0 5px 0 var(--button-edge);cursor:pointer;font-family:inherit}
+.bigbtn:hover:not(:disabled){background:var(--button-red-hover)}
+.bigbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--button-edge)}
+.subbtn{display:inline-block;margin:10px 6px 2px;padding:13px 28px;font-size:16px;font-weight:800;color:var(--panel-green);background:var(--chip-bg);border:3px solid var(--panel-green);border-radius:999px;cursor:pointer;font-family:inherit}
+.subbtn:hover:not(:disabled){background:#e2eee5}.subbtn:active:not(:disabled){background:#c9dfce;transform:translateY(2px)}
+.bigbtn:focus-visible,.subbtn:focus-visible{outline:4px solid var(--focus-ring);outline-offset:3px}
+.bigbtn:disabled,.subbtn:disabled{color:#514d45;background:#d8d1c5;border-color:#938b7c;box-shadow:none;cursor:not-allowed}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;background:var(--chip-bg);border:2px solid var(--chip-border);border-radius:10px;color:var(--panel-green);font-size:18px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+.control-icon{font-size:30px;line-height:1}
+.panel p.fallback{font-size:13px;line-height:1.4;color:#5e5547}
 #finalScore{font-size:clamp(56px,14vw,92px);font-weight:900;color:#c0392b;line-height:1}
 .hidden{display:none!important}
 #loading{position:fixed;inset:0;z-index:20;background:#234d38;color:#fff;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-weight:800;font-size:20px}
@@ -41,7 +48,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1512;font-family:"H
 #vrBtn{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:15;padding:13px 26px;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(180deg,#2e7d5b,#234d38);border:2px solid rgba(255,255,255,.8);border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;font-family:inherit}
 #vrBtn:active{transform:translateY(2px)}
 body.xr-supported #hint{max-width:min(94vw,calc(100vw - 190px))}
-@media (max-width:560px){.panel{padding:20px 16px}.panel p{font-size:14px}}
+@media (max-width:560px){.panel{padding:20px 16px}.panel p{font-size:14px}.control{font-size:clamp(14px,3.8vw,18px)}.bigbtn{padding:14px 28px}}
+@media (prefers-reduced-motion:reduce){.panel,.panel .bigbtn,.panel .subbtn{transition:none!important;animation:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
@@ -59,19 +67,29 @@ body.xr-supported #hint{max-width:min(94vw,calc(100vw - 190px))}
   <h1 data-i18n="title">チョーク避け</h1><h2 data-i18n="subtitle">CHALK DODGE</h2>
   <div class="chalkline"></div>
   <p data-i18n="tagline">先生の赤チョークを避け続けろ！どこまで生き残れる？</p>
-  <div class="keys"><span data-i18n="leanKey">← → / A D 傾く</span><span data-i18n="duckKey">↑ / W長押し 伏せる</span><span data-i18n="dragKey">ドラッグでもOK</span></div>
+  <div class="controls">
+    <div class="control"><span class="control-icon" aria-hidden="true">↔️</span><span data-i18n="bodyLean">体を傾けて避ける</span></div>
+    <div class="control"><span class="control-icon" aria-hidden="true">🧎</span><span data-i18n="bodyDuck">しゃがんで伏せる</span></div>
+    <div class="control"><span class="control-icon" aria-hidden="true">🤏</span><span data-i18n="bodyTap">つまむ・かざして押す</span></div>
+  </div>
+  <button class="bigbtn" id="startBtn" data-i18n="start">授業開始 ▶</button>
+  <p class="fallback" data-i18n="fallbackControls">キー操作：← → / A D で移動、↑ / W で伏せる。ドラッグもOK</p>
+  <div class="langrow"><label for="langSelectStart" data-i18n="langLabel">言語</label>
+    <select id="langSelectStart" class="langSelect" aria-label="Language"></select></div>
   <p style="font-size:13px;color:#7a6a4f" data-i18n="moreTeachers">避けた数が増えると先生も増える…最大5人！曲がるチョークに注意。</p>
   <p style="font-size:13px;color:#7a6a4f" data-i18n="stylesLine"></p>
   <p style="font-weight:800;color:#c0392b" data-i18n="rule">自分に直接当たった時だけ負け！クラスメイトや机に当たると、その人が吹っ飛ぶけどゲームは続く！</p>
-  <div class="langrow"><label for="langSelectStart" data-i18n="langLabel">言語</label>
-    <select id="langSelectStart" class="langSelect" aria-label="Language"></select></div>
   <p id="bestLine" style="font-weight:900;color:#234d38"></p>
-  <button class="bigbtn" id="startBtn" data-i18n="start">授業開始 ▶</button>
 </div></div>
 
 <div class="overlay hidden" id="menuOverlay"><div class="panel">
   <h1 style="font-size:36px" data-i18n="paused">一時停止</h1><h2 data-i18n="pausedSub">PAUSED</h2>
-  <div class="keys"><span data-i18n="leanKey">← → / A D 傾く</span><span data-i18n="duckKey">↑ / W長押し 伏せる</span><span data-i18n="dragKey">ドラッグでもOK</span></div>
+  <div class="controls">
+    <div class="control"><span class="control-icon" aria-hidden="true">↔️</span><span data-i18n="bodyLean">体を傾けて避ける</span></div>
+    <div class="control"><span class="control-icon" aria-hidden="true">🧎</span><span data-i18n="bodyDuck">しゃがんで伏せる</span></div>
+    <div class="control"><span class="control-icon" aria-hidden="true">🤏</span><span data-i18n="bodyTap">つまむ・かざして押す</span></div>
+  </div>
+  <p class="fallback" data-i18n="fallbackControls">キー操作：← → / A D で移動、↑ / W で伏せる。ドラッグもOK</p>
   <p data-i18n="pauseRule">赤チョークが自分の頭・体に直接当たった時だけ終了。クラスメイトや机に当たると人が吹っ飛ぶけど続行！伏せ続けると弧を描いて飛んでくる！</p>
   <p style="font-size:13px;color:#7a6a4f" data-i18n="stylesLine"></p>
   <div class="langrow"><label for="langSelectMenu" data-i18n="langLabel">言語</label>
@@ -109,7 +127,8 @@ const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const LANG_NAMES={zh:'简体中文',en:'English',ja:'日本語',ko:'한국어',es:'Español',fr:'Français',de:'Deutsch'};
 const I18N={
 zh:{title:'躲粉笔',subtitle:'チョーク避け · CHALK DODGE',tagline:'老师的红粉笔飞来了，快躲开！你能坚持多久？',
- leanKey:'🎉 倾斜身体 = 躲',duckKey:'蹲下 = 伏低',dragKey:'捏合 = 点按钮 · 举手 = 暂停',
+ bodyLean:'倾斜身体躲避',bodyDuck:'蹲下躲避',bodyTap:'捏合或悬停按按钮',
+ fallbackControls:'备用操作：← → / A D 移动，↑ / W 下蹲，也可拖动。',
  moreTeachers:'躲得越多，老师越多（最多5位），粉笔更快，还会拐弯！',
  stylesLine:'老师会用直球、高抛、侧投、曲线球等不同角度扔粉笔，粉笔还会弧线飘移——看抬手动作预判！',
  rule:'只有粉笔直接打中你才会输！打中同学或桌子，整个人都会被弹飞——但游戏继续！',
@@ -123,7 +142,8 @@ zh:{title:'躲粉笔',subtitle:'チョーク避け · CHALK DODGE',tagline:'老�
  popVolley:'齐射！',popStart:'开始上课！',popMilestone:'已躲开 {n} 根！',
  xrHint:'捏合手指选择 · 身体左右倾斜、向下趴来躲避'},
 en:{title:'Chalk Dodge',subtitle:'チョーク避け',tagline:"Dodge the teachers' red chalk! How long can you survive?",
- leanKey:'🎉 倾斜身体 = 躲',duckKey:'蹲下 = 伏低',dragKey:'捏合 = 点按钮 · 举手 = 暂停',
+ bodyLean:'Lean to dodge',bodyDuck:'Crouch to duck',bodyTap:'Pinch or hold over button',
+ fallbackControls:'Also: ← → / A D to lean, ↑ / W to duck, or drag.',
  moreTeachers:'More dodges = more teachers (up to 5), faster & curving chalk!',
  stylesLine:'Teachers throw straight, lobbed, sidearm and curving chalk from different angles — read the windup!',
  rule:'You only lose if chalk hits YOU directly! Hit a classmate or a desk and that person goes flying — but the game goes on!',
@@ -137,7 +157,8 @@ en:{title:'Chalk Dodge',subtitle:'チョーク避け',tagline:"Dodge the teacher
  popVolley:'VOLLEY!',popStart:'Class started!',popMilestone:'{n} dodged!',
  xrHint:'Pinch to choose · Lean and duck to dodge'},
 ja:{title:'チョーク避け',subtitle:'CHALK DODGE',tagline:'先生の赤チョークを避け続けろ！どこまで生き残れる？',
- leanKey:'🎉 倾斜身体 = 躲',duckKey:'蹲下 = 伏低',dragKey:'捏合 = 点按钮 · 举手 = 暂停',
+ bodyLean:'体を傾けて避ける',bodyDuck:'しゃがんで伏せる',bodyTap:'つまむ・かざして押す',
+ fallbackControls:'キー操作：← → / A D で移動、↑ / W で伏せる。ドラッグもOK',
  moreTeachers:'避けた数が増えると先生も増える…最大5人！曲がるチョークに注意。',
  stylesLine:'先生はストレート・山なり・サイドスロー・カーブなど色々な角度で投げてくる。振りかぶりで見分けよう！',
  rule:'自分に直接当たった時だけ負け！クラスメイトや机に当たると、その人が吹っ飛ぶけどゲームは続く！',
@@ -151,7 +172,8 @@ ja:{title:'チョーク避け',subtitle:'CHALK DODGE',tagline:'先生の赤チ�
  popVolley:'一斉投擲！',popStart:'授業開始！',popMilestone:'{n}本回避！',
  xrHint:'つまんで選択 ・ 体を傾けて・伏せて避けよう'},
 ko:{title:'분필 피하기',subtitle:'チョーク避け · CHALK DODGE',tagline:'선생님의 빨간 분필을 피해라! 얼마나 버틸 수 있을까?',
- leanKey:'🎉 倾斜身体 = 躲',duckKey:'蹲下 = 伏低',dragKey:'捏合 = 点按钮 · 举手 = 暂停',
+ bodyLean:'몸을 기울여 피하기',bodyDuck:'쪼그려 피하기',bodyTap:'집거나 버튼에 손을 멈춰 누르기',
+ fallbackControls:'다른 조작: ← → / A D 이동, ↑ / W 숙이기, 또는 드래그.',
  moreTeachers:'피할수록 선생님이 늘어난다(최대 5명), 분필은 더 빠르고 휘어진다!',
  stylesLine:'선생님은 직구, 포물선, 사이드암, 커브 등 다양한 각도로 던진다. 와인드업을 보고 판단하라!',
  rule:'분필이 나에게 직접 맞을 때만 진다! 친구나 책상에 맞으면 그 사람이 날아가지만 게임은 계속된다!',
@@ -165,7 +187,8 @@ ko:{title:'분필 피하기',subtitle:'チョーク避け · CHALK DODGE',taglin
  popVolley:'일제 사격!',popStart:'수업 시작!',popMilestone:'{n}개 피했다!',
  xrHint:'손가락을 모아 선택 · 몸을 기울이고 숙여 피하세요'},
 es:{title:'Esquiva la tiza',subtitle:'チョーク避け · CHALK DODGE',tagline:'¡Esquiva la tiza roja de los profesores! ¿Cuánto aguantarás?',
- leanKey:'🎉 倾斜身体 = 躲',duckKey:'蹲下 = 伏低',dragKey:'捏合 = 点按钮 · 举手 = 暂停',
+ bodyLean:'Inclínate para esquivar',bodyDuck:'Agáchate para cubrirte',bodyTap:'Pellizca o mantén sobre el botón',
+ fallbackControls:'También: ← → / A D para inclinarte, ↑ / W para agacharte, o arrastra.',
  moreTeachers:'Cuanto más esquives, más profesores (hasta 5), ¡y tizas más rápidas y con curva!',
  stylesLine:'Los profesores lanzan recto, en globo, de lado y con curva desde distintos ángulos: ¡lee el gesto!',
  rule:'¡Solo pierdes si la tiza te da a TI directamente! Si da a un compañero o a un pupitre, esa persona sale volando, ¡pero el juego sigue!',
@@ -179,7 +202,8 @@ es:{title:'Esquiva la tiza',subtitle:'チョーク避け · CHALK DODGE',tagline
  popVolley:'¡SALVA!',popStart:'¡Empieza la clase!',popMilestone:'¡{n} esquivadas!',
  xrHint:'Pellizca para elegir · Inclínate y agáchate para esquivar'},
 fr:{title:'Esquive la craie',subtitle:'チョーク避け · CHALK DODGE',tagline:'Esquive la craie rouge des profs ! Combien de temps tiendras-tu ?',
- leanKey:'🎉 倾斜身体 = 躲',duckKey:'蹲下 = 伏低',dragKey:'捏合 = 点按钮 · 举手 = 暂停',
+ bodyLean:'Penche-toi pour esquiver',bodyDuck:'Accroupis-toi pour te baisser',bodyTap:'Pince ou reste sur le bouton',
+ fallbackControls:'Autres commandes : ← → / A D pour se pencher, ↑ / W pour se baisser, ou glisser.',
  moreTeachers:"Plus tu esquives, plus il y a de profs (jusqu'à 5), et des craies plus rapides et courbées !",
  stylesLine:'Les profs lancent droit, en cloche, de côté et en courbe sous différents angles : lis le geste !',
  rule:"Tu ne perds que si la craie TE touche directement ! Un camarade ou un bureau touché s'envole, mais la partie continue !",
@@ -193,7 +217,8 @@ fr:{title:'Esquive la craie',subtitle:'チョーク避け · CHALK DODGE',taglin
  popVolley:'SALVE !',popStart:'Le cours commence !',popMilestone:'{n} esquivées !',
  xrHint:'Pince pour choisir · Penche-toi et baisse-toi pour esquiver'},
 de:{title:'Kreide ausweichen',subtitle:'チョーク避け · CHALK DODGE',tagline:'Weiche der roten Kreide der Lehrer aus! Wie lange hältst du durch?',
- leanKey:'🎉 倾斜身体 = 躲',duckKey:'蹲下 = 伏低',dragKey:'捏合 = 点按钮 · 举手 = 暂停',
+ bodyLean:'Zum Ausweichen lehnen',bodyDuck:'Zum Ducken hinhocken',bodyTap:'Kneifen oder über dem Knopf halten',
+ fallbackControls:'Alternativ: ← → / A D zum Lehnen, ↑ / W zum Ducken oder ziehen.',
  moreTeachers:'Mehr ausgewichen = mehr Lehrer (bis zu 5), schnellere und kurvige Kreide!',
  stylesLine:'Lehrer werfen gerade, als Lob, seitlich und mit Kurve aus verschiedenen Winkeln – achte auf die Ausholbewegung!',
  rule:'Du verlierst nur, wenn die Kreide DICH direkt trifft! Trifft sie einen Mitschüler oder Tisch, fliegt diese Person davon – aber das Spiel geht weiter!',
@@ -1865,7 +1890,8 @@ el.addEventListener('pointermove',e=>{
 });
 const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;game.leanTarget=0;game.duckTarget=0;}};
 el.addEventListener('pointerup',endDrag);el.addEventListener('pointercancel',endDrag);
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+// Let long panels scroll on touch while keeping game gestures contained.
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.panel'))e.preventDefault();},{passive:false});
 function pollKeys(){
   if(window.__party&&window.__party.active){
     game.leanTarget=window.__party.lean;game.duckTarget=window.__party.duck;return;}
