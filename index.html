@@ -239,7 +239,7 @@ renderer.setPixelRatio(MAX_PIXEL_RATIO);
 const MAX_ANISOTROPY=Math.min(NATIVE?4:16,renderer.capabilities.getMaxAnisotropy());
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.18;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.xr.enabled=true;
 /* Quest 3: render above the browser's default XR eye-buffer scale and rely
@@ -250,8 +250,8 @@ if(renderer.xr.setFramebufferScaleFactor)renderer.xr.setFramebufferScaleFactor(N
 document.getElementById('game').appendChild(renderer.domElement);
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xf2e8d5);
-scene.fog=new THREE.Fog(0xf2e8d5,18,40);
+scene.background=new THREE.Color(0xeff4ee);
+scene.fog=new THREE.Fog(0xeff4ee,18,40);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.05,80);
 camera.position.set(0,1.38,1.17);
 /* XR rig: camera rides in a dolly. Flat mode keeps the dolly at identity so
@@ -261,15 +261,16 @@ const dolly=new THREE.Group();scene.add(dolly);dolly.add(camera);
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-scene.add(new THREE.HemisphereLight(0xfff6e0,0x9a7c55,1.05));
-const sun=new THREE.DirectionalLight(0xffe3b0,2.85);
+// Pale bounce light lifts the ceiling and shaded faces without flattening the sun.
+scene.add(new THREE.HemisphereLight(0xfff9ec,0xded7c5,1.35));
+const sun=new THREE.DirectionalLight(0xffefd7,3.0);
 sun.position.set(-9,6.5,-1); sun.castShadow=true;
 sun.shadow.mapSize.set(NATIVE?1024:2048,NATIVE?1024:2048);
 sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;
 sun.shadow.camera.near=1;sun.shadow.camera.far=30;sun.shadow.bias=-0.00015;
 sun.shadow.normalBias=.035; // kills patchy shadow-acne slabs on walls (Sai)
 scene.add(sun); sun.target.position.set(2,0,1); scene.add(sun.target);
-const fill=new THREE.DirectionalLight(0xdfeaff,0.45); fill.position.set(4,5,6); scene.add(fill);
+const fill=new THREE.DirectionalLight(0xe3efff,0.8); fill.position.set(4,5,6); scene.add(fill);
 
 /* ---------- materials helpers ---------- */
 const M=(c,r=0.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0.02});
@@ -412,7 +413,7 @@ function buildRoom(){
     new THREE.MeshStandardMaterial({map:woodFloorTex(),roughness:.62}));
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);
   const wallMat=M(0xf0e4c8,.95),lowMat=M(0xd9c9a4,.95);
-  const ceilMat=new THREE.MeshStandardMaterial({color:0xf7f3e8,roughness:.95,emissive:0xcfc8b8,emissiveIntensity:.34});
+  const ceilMat=new THREE.MeshStandardMaterial({color:0xf7f3e8,roughness:.95,emissive:0xe8e5da,emissiveIntensity:.48});
   const wall=(w,h,x,y,z,ry,mat=wallMat)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
     m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=false;g.add(m);return m;};
   wall(ROOM.w,ROOM.h,0,ROOM.h/2,ROOM.front,0);
@@ -428,7 +429,7 @@ function buildRoom(){
     const m=box(ROOM.d,.95,.04,lowMat,x,.48,0);m.rotation.y=ry;m.castShadow=false;m.receiveShadow=false;g.add(m);});
 
   /* windows on left wall (-x): bright panes, frames, curtains, light shafts */
-  const paneMat=new THREE.MeshBasicMaterial({color:0xcfe8ff});
+  const paneMat=new THREE.MeshBasicMaterial({color:0xe0f3ff,toneMapped:false}); // daylight stays bright through the glass
   const frameMat=M(0xe8e2d2,.6),curtainMat=M(0xf3ead2,.95);
   for(let i=0;i<4;i++){
     const z=-3.6+i*2.35,win=new THREE.Group();win.position.set(-ROOM.w/2+.03,1.95,z);win.rotation.y=Math.PI/2;
