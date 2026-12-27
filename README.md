@@ -17,6 +17,17 @@ Mouse/keyboard/touch and WebXR still work as fallbacks.
 
 Play: https://chalk-dodge-party.pages.dev/
 
+## JetBrains / Junie
+
+Built up with **Junie CLI** (JetBrains AI Ultimate): four verified improvement
+rounds — adaptive render resolution, sunlit-classroom lighting, vision-loop
+performance, booth UX/UI. See [METHODOLOGY.md](METHODOLOGY.md) for the
+round-by-round record and `.junie/guidelines.md` for the project rules Junie
+follows. Hackathon submission notes: [SUBMISSION.md](SUBMISSION.md).
+
+Licence: MIT (see [LICENSE](LICENSE)); bundled third-party assets/libraries
+keep their own licences (see ASSETS.md).
+
 ---
 
 # チョーク避け Chalk Dodge

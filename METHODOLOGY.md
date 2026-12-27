@@ -1,0 +1,74 @@
+# Methodology — Chalk Dodge Party
+
+Cloud9 × JetBrains hackathon, Category 3 (Event Mini Game). This document
+records how JetBrains tooling was genuinely used to improve the game, round by
+round. Every round below was implemented by **Junie CLI 26.12.2** (JetBrains AI
+Ultimate subscription), then reviewed, verified and committed by the developer.
+Project rules for Junie live in `.junie/guidelines.md` (architecture,
+invariants, verification duties) and were loaded on every run
+(`--trust-project`).
+
+## The game
+
+Pure-vision party mini-game: first-person Three.js classroom, teachers throw
+red chalk, the player dodges by leaning/ducking their real body in front of a
+webcam (MediaPipe Pose + Hand, self-hosted). No mouse, no keyboard: torso/head
+tilt = lean, crouch/forward lean = duck, hand cursor + pinch (or dwell) =
+menu clicks, raised hand = pause/resume. A no-person gate blocks
+start/retry/resume until a person is detected and calibrated.
+
+## Junie improvement rounds (2026-12-27/28 HKT)
+
+### Round 1 — Fluidity: adaptive render resolution (`c39ffd1`)
+Junie added dynamic pixel-ratio scaling to `index.html`: frame-time EMA with
+hysteresis (step down 0.25 after ~1.5 s sustained >20 ms frames, floor 1.0;
+step back up below 12 ms to the original cap), suspension reset on
+hidden/XR frames, long-gap ignore, plus 10 new `?selftest=1` assertions.
+Verification: module `node --check` PASS; headless selftest **145 PASS,
+0 FAIL**; simulated render-loop integration test PASS. Diff: +46/−1, one file.
+
+### Round 2 — Graphics: sunlit classroom (`cd31059`)
+Headless screenshot showed a dark, muddy classroom. Junie tuned existing
+lighting only (no new lights): exposure 1.12→1.18, hemisphere bounce lifted
+and cooled, sun/fill strengthened, background/fog brightened, ceiling
+emissive up, window panes `toneMapped:false` daylight. Verification:
+`node --check` PASS; selftest 145/0; before/after headless screenshots
+1280×720 non-blank, visually compared (faces readable, red chalk still the
+most saturated element). Diff: +9/−8, one file.
+
+### Round 3 — Vision-loop performance (`1b78a0f`)
+Junie optimised `party/vision.js` hot paths with identical behaviour: cached
+DOM references and overlay 2D context, button geometry cached with 250 ms
+refresh + visibility/viewport invalidation (was querySelectorAll +
+getBoundingClientRect every hand frame), meter/overlay updates throttled,
+unchanged style/status writes suppressed. Invariants untouched: lean/duck
+mapping, 1.5° deadzone, pinch ratios (lock <0.62, release >0.74, click
+<0.45), dwell 1400 ms, no-person gate, calibration. Verification:
+`node --check party/vision.js` PASS; selftest 145/0; Junie's mock vision
+harness (calibration, pose updates, throttling, cache, pinch, dwell,
+invalidation, person gate) PASS. Diff: +63/−38, one file.
+
+### Round 4 — Booth/queue UX + UI (`a103e1b`)
+Start/pause panels led with keyboard hints; Junie added a 3-step body-control
+instruction row (lean to dodge / crouch to duck / pinch or hold to tap) with
+big high-contrast chips, translated into all 7 UI languages via `data-i18n`,
+keyboard/drag demoted to a secondary line, full button states
+(hover/pressed/focus-visible), CSS-variable tokens, `prefers-reduced-motion`
+support, larger primary buttons, touch-scrollable panels. Verification:
+`node --check` PASS; selftest 145/0; headless screenshots EN + ZH non-blank;
+mobile layout/touch and no-camera gate checked. Diff: +46/−20, one file.
+
+## Verification discipline
+
+Every round: Junie self-verified (syntax, headless `?selftest=1`, screenshots
+where visual), then the developer re-reviewed the diff and re-ran syntax checks
+before committing. One bounded round per commit; no round was shipped
+unverified. Real-camera playtest and real-GPU fps/colour remain the
+developer's manual checks and are not claimed here.
+
+## Tools
+
+- Junie CLI 26.12.2 with JetBrains AI Ultimate (the four rounds above).
+- `.junie/guidelines.md` — standing project rules Junie followed.
+- Three.js (vendored), MediaPipe tasks-vision (self-hosted), Polyfork GLB
+  classroom assets (CC BY 4.0, see ASSETS.md), Cloudflare Pages hosting.
