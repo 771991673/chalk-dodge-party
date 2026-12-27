@@ -234,7 +234,8 @@ function setLang(code,persist=true){
 /* ---------- renderer / scene ---------- */
 const NATIVE=!!window.__CHALK_NATIVE__;
 const renderer=new THREE.WebGLRenderer({antialias:!NATIVE,powerPreference:'high-performance',stencil:false});
-renderer.setPixelRatio(NATIVE?1:Math.min(devicePixelRatio||1,2));
+const MAX_PIXEL_RATIO=NATIVE?1:Math.min(devicePixelRatio||1,2);
+renderer.setPixelRatio(MAX_PIXEL_RATIO);
 const MAX_ANISOTROPY=Math.min(NATIVE?4:16,renderer.capabilities.getMaxAnisotropy());
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -2608,10 +2609,28 @@ function update(dtRaw){
 }
 
 /* ---------- boot ---------- */
+// Sustained frame-time thresholds avoid chasing brief stalls or oscillating quality.
+function adaptivePixelRatio(cap){
+  let ratio=cap,ema=0,last=null,mode=0,since=0;
+  return (now,skip=false)=>{
+    const ms=last===null?0:now-last;last=now;
+    if(skip||ms<=0||ms>250){ema=0;mode=0;return ratio;}
+    ema=ema?lerp(ema,ms,.05):ms;
+    const next=ema>20?-1:ema<12?1:0;
+    if(next!==mode){mode=next;since=now;}
+    if(mode&&now-since>=1500){
+      ratio=clamp(ratio+mode*.25,Math.min(1,cap),cap);since=now;
+    }
+    return ratio;
+  };
+}
+const renderScale=adaptivePixelRatio(MAX_PIXEL_RATIO);
 let last=performance.now();
 function loop(now,frame){
   const tNow=typeof now==='number'?now:performance.now();
   const dtRaw=clamp((tNow-last)/1000,0,.05);last=tNow;
+  const ratio=renderScale(tNow,document.hidden||renderer.xr.isPresenting);
+  if(ratio!==renderer.getPixelRatio()){renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);}
   if(frame&&renderer.xr.isPresenting)xrFrame(frame,dtRaw);
   update(dtRaw);
   /* seated body would block the XR view; it reappears once launched */
@@ -2742,6 +2761,32 @@ function runSelftest(){
   const step=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60);};
   const stepUntil=(cond,maxSec=4)=>{for(let i=0;i<maxSec*60;i++){update(1/60);if(cond())break;}};
   try{
+    const scale=adaptivePixelRatio(2);let scaleTime=1000,scaleRatio=scale(scaleTime);
+    const scaleFrames=(n,ms,skip=false)=>{for(let i=0;i<n;i++)scaleRatio=scale(scaleTime+=ms,skip);};
+    scaleFrames(40,25);assert('render scale waits for sustained slow frames',scaleRatio===2);
+    scaleFrames(28,25);assert('render scale steps down',scaleRatio===1.75);
+    scaleFrames(60,25);assert('render scale cooldown',scaleRatio===1.5);
+    scaleFrames(400,25);assert('render scale floor',scaleRatio===1);
+    scaleFrames(1000,8);assert('render scale recovers to cap',scaleRatio===2);
+    const lowScale=adaptivePixelRatio(.8);let lowTime=0,lowRatio=lowScale(lowTime);
+    for(let i=0;i<100;i++)lowRatio=lowScale(lowTime+=25);
+    assert('render scale preserves low cap',lowRatio===.8);
+    const fractionalScale=adaptivePixelRatio(1.1);let fractionalTime=0,fractionalRatio=fractionalScale(fractionalTime);
+    for(let i=0;i<100;i++)fractionalRatio=fractionalScale(fractionalTime+=25);
+    const fractionalFloor=fractionalRatio;
+    for(let i=0;i<300;i++)fractionalRatio=fractionalScale(fractionalTime+=8);
+    assert('render scale clamps fractional cap',fractionalFloor===1&&fractionalRatio===1.1);
+    const steadyScale=adaptivePixelRatio(2);let steadyTime=0,steadyRatio=steadyScale(steadyTime);
+    for(let i=0;i<300;i++)steadyRatio=steadyScale(steadyTime+=16.67);
+    assert('render scale holds in hysteresis band',steadyRatio===2);
+    const pausedScale=adaptivePixelRatio(2);let pausedTime=0,pausedRatio=pausedScale(pausedTime);
+    for(let i=0;i<40;i++)pausedRatio=pausedScale(pausedTime+=25);
+    pausedRatio=pausedScale(pausedTime+=25,true);
+    for(let i=0;i<40;i++)pausedRatio=pausedScale(pausedTime+=25);
+    assert('render scale resets after suspension',pausedRatio===2);
+    pausedRatio=pausedScale(pausedTime+=1000);
+    for(let i=0;i<40;i++)pausedRatio=pausedScale(pausedTime+=25);
+    assert('render scale ignores long frame gaps',pausedRatio===2);
     // opening sequence: no instant throws / hand-raise, first throw delayed
     game.lastStartAt=-9;startGame();
     assert('opening delay armed',game.openingT>2.7&&teachers.length===1&&chalks.length===0);
