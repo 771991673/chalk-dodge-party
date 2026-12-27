@@ -5,7 +5,7 @@ burned in, ZH sidecar subtitles (`chalk-dodge-party-demo.zh.srt`).
 
 Honesty note: footage is headless capture of the game's built-in demo modes
 (`?demo=chalk/explosion/curve/hit`) and start panels. No camera input is
-faked; the no-camera warning is hidden only for clean capture. Real-camera
+faked; the camera dock shows the real no-camera state. Real-camera
 playtest is the developer's own final check.
 
 ## Structure & narration
@@ -28,11 +28,12 @@ playtest is the developer's own final check.
    means a round cannot start, or resume, until a player is really in frame —
    perfect for a booth queue."
 5. **Junie rounds (start panel, ZH)**
-   "For this hackathon, JetBrains Junie implemented four verified improvement
-   rounds: adaptive render resolution for fluidity, sunlit classroom
-   lighting, a faster vision loop, and booth-ready instructions in seven
-   languages. Every round passed the headless self-test, one hundred
-   forty-five checks, zero failures."
+   "For this hackathon, JetBrains Junie implemented five verified improvement
+   rounds: adaptive render resolution, sunlit classroom lighting, a faster
+   vision loop, booth-ready instructions in seven languages, and a full
+   noticeboard UI redesign from a master design consultation. Every round
+   passed the headless self-test: one hundred forty-five checks, zero
+   failures."
 6. **Close**
    "Chalk Dodge Party. Step up, stand straight, and try not to get chalked."
 
