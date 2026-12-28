@@ -1,6 +1,6 @@
 /* Chalk Dodge Party — pure-vision control.
    Torso tilt -> lean, torso Y (crouch) / forward lean -> duck.
-   Hand cursor + pinch (or dwell) -> menu clicks. Raised hand -> pause/resume.
+   Hand cursor + pinch (or dwell) -> menu clicks. Raised hand -> pause only.
    No mouse/keyboard needed after the one-time camera permission. */
 const party = { lean: 0, duck: 0, active: false };
 window.__party = party;
@@ -11,12 +11,12 @@ const hud = $('partyHud'), cursorEl = $('partyCursor');
 const video = $('partyVideo'), overlay = $('partyOverlay'), overlayCtx = overlay.getContext('2d');
 const tiltFill = $('tiltFill'), duckFill = $('duckFill'), statusEl = $('partyStatus');
 const startOverlay = $('startOverlay'), overOverlay = $('overOverlay'), menuOverlay = $('menuOverlay');
-const menuBtn = $('menuBtn'), resumeBtn = $('resumeBtn'), vrBtn = $('vrBtn');
+const menuBtn = $('menuBtn'), vrBtn = $('vrBtn');
 const text = key => window.__partyText ? window.__partyText(key) : '';
 
 let buttonRects = [], nextButtonRefresh = 0;
 const invalidateButtons = () => { nextButtonRefresh = 0; };
-const buttonObserver = new MutationObserver(invalidateButtons);
+const buttonObserver = new MutationObserver(() => { invalidateButtons(); syncOverlays(); });
 for (const el of [startOverlay, overOverlay, menuOverlay, $('hud'), vrBtn])
   if (el) buttonObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
 addEventListener('resize', invalidateButtons);
@@ -31,19 +31,61 @@ const setStyle = (el, prop, value) => {
 let poseLM = null, handLM = null, delegateUsed = '', running = false;
 let lastVideoTime = -1, frameNo = 0;
 let fpsCount = 0, fpsT = performance.now(), fps = 0, inferMs = 0;
-let baseline = null, calib = [];
+let baseline = null, calib = [], calibStarted = null, calibLast = null, calibSampleAt = null;
+let overCalibrating = false;
 let smooth = { tilt: 0, head: 0, y: 0, fwd: 0 };
-let pinchState = false, pinchLock = null, cur = null, hoverBtn = null;
+let pinchState = false, pinchLock = null, cur = null, hoverBtn = null, handReady = false;
 let dwellBtn = null, dwellSince = 0;
-let raiseSince = 0, raiseCooldownUntil = 0;
-let lastPersonAt = 0, cameraState = 'starting'; // starting|ok|blocked|none|denied
+let raiseSince = 0, raiseCooldownUntil = 0, raiseHandled = false;
+let lastPersonAt = -Infinity, cameraState = 'starting'; // starting|ok|blocked|none|denied
 let warnReason = '';
+const overlayFlags = () => [startOverlay, overOverlay, menuOverlay]
+  .map(el => el.classList.contains('hidden') ? '0' : '1').join('');
+const controlMode = flags => flags !== '000' ? 'overlay'
+  : window.__chalk?.game?.state === 'playing' ? 'play' : 'inactive';
+let lastOverlays = overlayFlags(), retryArmed = false;
+let lastMode = controlMode(lastOverlays);
+let retryAfter = lastOverlays[1] === '1' ? performance.now() + 500 : 0;
+function syncOverlays() {
+  const flags = overlayFlags(), mode = controlMode(flags);
+  if (flags === lastOverlays && mode === lastMode) return;
+  party.lean = 0; party.duck = 0;
+  smooth = { tilt: 0, head: 0, y: 0, fwd: 0 };
+  setHover(null); pinchState = false; pinchLock = null; cur = null; handReady = false;
+  dwellBtn = null; dwellSince = 0; raiseSince = 0; raiseCooldownUntil = 0; raiseHandled = true;
+  cursorEl.classList.remove('is-pinch', 'is-approach');
+  setStyle(cursorEl, 'display', 'none');
+  invalidateButtons(); retryArmed = false;
+  if (flags[1] !== lastOverlays[1]) {
+    retryAfter = flags[1] === '1' ? performance.now() + 500 : 0;
+  }
+  lastOverlays = flags; lastMode = mode;
+}
 
+function resetCalibration() {
+  calib = []; calibStarted = null; calibLast = null; calibSampleAt = null;
+}
+function calibrationPrompt() {
+  const number = calibStarted === null ? '—' : String(Math.max(1, 3 - Math.floor((calibLast - calibStarted) / 1000)));
+  for (const [el, visible] of [[startOverlay, !baseline], [overOverlay, !baseline && overCalibrating]]) {
+    const prompt = el.querySelector('.calibration-prompt');
+    if (!prompt) continue;
+    prompt.classList.toggle('hidden', !visible);
+    const n = prompt.querySelector('.calibration-number');
+    if (n && n.textContent !== number) n.textContent = number;
+  }
+}
+function beginCalibration() {
+  baseline = null; resetCalibration(); party.active = false; party.lean = 0; party.duck = 0;
+  smooth = { tilt: 0, head: 0, y: 0, fwd: 0 };
+  overCalibrating = !overOverlay.classList.contains('hidden');
+  calibrationPrompt(); showWarn(false);
+}
 $('partyRecalib').onclick = () => {
   if (!poseLM || $('partyRecalib').disabled) return;
-  baseline = null; calib = []; party.active = false;
-  showWarn(false);
+  beginCalibration();
 };
+if ($('overRecalib')) $('overRecalib').onclick = beginCalibration;
 
 async function startCamera() {
   cameraState = 'starting'; showWarn(false);
@@ -96,6 +138,7 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floo
 
 function loop() {
   if (!running) return;
+  syncOverlays();
   const v = video;
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop);
   else requestAnimationFrame(loop);
@@ -109,14 +152,21 @@ function loop() {
   fpsCount++; const t = performance.now();
   if (t - fpsT >= 1000) { fps = fpsCount; fpsCount = 0; fpsT = t; }
 
-  const lm = pose.landmarks && pose.landmarks[0];
+  const landmarks = pose.landmarks && pose.landmarks[0];
+  const lm = landmarks && [11, 12, 23, 24].every(i => {
+    const p = landmarks[i];
+    return p && (p.visibility === undefined || p.visibility >= .5)
+      && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
+  }) ? landmarks : null;
   const wl = pose.worldLandmarks && pose.worldLandmarks[0];
   if (frameNo % 2 === 0) drawOverlay(lm);
-  if (lm) { lastPersonAt = performance.now(); updateTorso(lm, wl); }
-  if (hand) updateHand(hand.landmarks && hand.landmarks[0], lm);
+  if (lm && cameraState === 'ok') { lastPersonAt = performance.now(); updateTorso(lm, wl); }
+  else { raiseSince = 0; if (!baseline) { resetCalibration(); calibrationPrompt(); } }
+  if (hand && overlayFlags() !== '000') updateHand(hand.landmarks && hand.landmarks[0], lm);
 }
 
 function updateTorso(lm, wl) {
+  syncOverlays();
   const sh = { x: (lm[11].x + lm[12].x) / 2, y: (lm[11].y + lm[12].y) / 2 };
   const hip = { x: (lm[23].x + lm[24].x) / 2, y: (lm[23].y + lm[24].y) / 2 };
   const torsoLen = Math.hypot(sh.x - hip.x, sh.y - hip.y) || 1e-6;
@@ -130,13 +180,23 @@ function updateTorso(lm, wl) {
     fwd = Math.atan2(whip.z - wsh.z, whip.y - wsh.y) * 180 / Math.PI;
   }
   if (!baseline) {
-    calib.push({ hipY: hip.y, torsoLen, tilt, headTilt });
-    if (calib.length >= 90) {
+    const now = performance.now();
+    // Allow slow cameras, but never count a stalled stream as standing still.
+    if (calibLast !== null && now - calibLast > 750) resetCalibration();
+    if (calibStarted === null) calibStarted = now;
+    calibLast = now;
+    if (calibSampleAt === null || now - calibSampleAt >= 250) {
+      calib.push({ hipY: hip.y, torsoLen, tilt, headTilt }); calibSampleAt = now;
+    }
+    if (now - calibStarted >= 3000 && calib.length >= 6) {
       baseline = { hipY: median(calib.map(s => s.hipY)),
                    torsoLen: median(calib.map(s => s.torsoLen)),
                    tilt0: median(calib.map(s => s.tilt)),
                    head0: median(calib.map(s => s.headTilt)) };
-      calib = []; party.active = true;
+      resetCalibration(); party.active = true; overCalibrating = false;
+      calibrationPrompt(); showWarn(false);
+    } else {
+      calibrationPrompt();
     }
     return;
   }
@@ -151,8 +211,9 @@ function updateTorso(lm, wl) {
   const mapTilt = (deg, full) => Math.abs(deg) < dead ? 0
     : (deg - Math.sign(deg) * dead) / full;
   const lt = mapTilt(smooth.tilt, 8) * .5 + mapTilt(smooth.head, 10) * .5;
-  party.lean = clamp(lt, -1, 1);
-  party.duck = clamp(Math.max((smooth.y - 8) / 25, (smooth.fwd - 18) / 25), 0, 1);
+  const playing = lastMode === 'play';
+  party.lean = playing ? clamp(lt, -1, 1) : 0;
+  party.duck = playing ? clamp(Math.max((smooth.y - 8) / 25, (smooth.fwd - 18) / 25), 0, 1) : 0;
   if (frameNo % 2 === 0) {
     const p = party.lean * 50;
     setStyle(tiltFill, 'left', (50 + Math.min(0, p)) + '%');
@@ -160,32 +221,36 @@ function updateTorso(lm, wl) {
     setStyle(duckFill, 'width', (party.duck * 100) + '%');
   }
 
-  // Raised hand (either wrist well above shoulder) held 1s = pause/resume.
+  // Hold a raised hand 1s to pause; overlay actions use the hand cursor.
+  if (!playing) return;
   const raised = Math.min(lm[15].y, lm[16].y) < sh.y - .12;
   const now = performance.now();
-  if (raised && now > raiseCooldownUntil) {
+  if (raised && !raiseHandled && now > raiseCooldownUntil) {
     if (!raiseSince) raiseSince = now;
     else if (now - raiseSince >= 1000) {
-      raiseSince = 0; raiseCooldownUntil = now + 2500;
-      const paused = !menuOverlay.classList.contains('hidden');
-      const playing = startOverlay.classList.contains('hidden')
-        && overOverlay.classList.contains('hidden') && !paused;
-      if (paused) resumeBtn.click();
-      else if (playing) menuBtn.click();
+      raiseSince = 0; raiseHandled = true; raiseCooldownUntil = now + 2500;
+      menuBtn.click();
     }
-  } else if (!raised) raiseSince = 0;
+  } else if (!raised) { raiseSince = 0; raiseHandled = false; }
 }
 
 function updateHand(lm, poseLm) {
+  syncOverlays();
+  if (lastMode !== 'overlay') return;
   if (!lm) {
     setStyle(cursorEl, 'display', 'none');
     setHover(null);
     if (pinchState) pinchState = false;
     cursorEl.classList.remove('is-pinch', 'is-approach');
-    pinchLock = null; dwellBtn = null;
+    pinchLock = null; dwellBtn = null; retryArmed = false; handReady = false;
     return;
   }
   const ratio = dist(lm[4], lm[8]) / (dist(lm[0], lm[9]) || 1e-6);
+  if (ratio > .74) handReady = true;
+  if (!handReady) return;
+  const gameOver = !overOverlay.classList.contains('hidden');
+  // A held or lost hand cannot carry a retry into the new panel.
+  if (gameOver && ratio > .74) retryArmed = true;
   if (!pinchLock && ratio < .62 && cur) pinchLock = { ...cur };
   if (pinchLock && ratio > .74 && !pinchState) pinchLock = null;
   cursorEl.classList.toggle('is-approach', !!pinchLock && !pinchState);
@@ -216,14 +281,19 @@ function updateHand(lm, poseLm) {
   }
   setHover(found);
   // Dwell fallback: hover a button 1.4s = click (party-friendly).
-  if (found && found === dwellBtn) {
+  if (gameOver && found === $('retryBtn')) { dwellBtn = null; dwellSince = 0; }
+  else if (found && found === dwellBtn) {
     const held = performance.now() - dwellSince;
-    if (held >= 1400) { dwellBtn = null; dwellSince = performance.now() + 99999; found.click(); invalidateButtons(); }
+    if (held >= 1400) { dwellBtn = null; dwellSince = performance.now() + 99999; found.click(); invalidateButtons(); syncOverlays(); return; }
   } else { dwellBtn = found; dwellSince = performance.now(); }
   if (!pinchState && ratio < .45) {
     pinchState = true; cursorEl.classList.add('is-pinch'); cursorEl.classList.remove('is-approach');
     if (hoverBtn) hoverBtn.classList.add('is-pressed');
-    if (hoverBtn) { hoverBtn.click(); invalidateButtons(); }
+    const retryAllowed = retryArmed && now >= retryAfter;
+    if (gameOver) retryArmed = false;
+    if (hoverBtn && (!gameOver || hoverBtn !== $('retryBtn') || retryAllowed)) {
+      hoverBtn.click(); invalidateButtons(); syncOverlays();
+    }
   } else if (pinchState && ratio > .62) {
     pinchState = false; cursorEl.classList.remove('is-pinch');
     if (hoverBtn) hoverBtn.classList.remove('is-pressed');
@@ -266,6 +336,9 @@ for (const id of ['startBtn','retryBtn','restartBtn','resumeBtn']) {
 }
 function showWarn(force) {
   const now = performance.now();
+  syncOverlays();
+  if (!baseline && calibLast !== null && (cameraState !== 'ok' || now - calibLast > 750)) resetCalibration();
+  calibrationPrompt();
   const personGone = now - lastPersonAt > 1200;
   let reason = '';
   if (cameraState === 'starting') reason = 'starting';
@@ -277,9 +350,7 @@ function showWarn(force) {
   else if (!baseline) reason = personGone ? 'noperson' : 'calibrating';
   else if (personGone) reason = 'noperson';
   // While playing, only interrupt if the person really disappeared.
-  const playing = startOverlay.classList.contains('hidden')
-    && overOverlay.classList.contains('hidden')
-    && menuOverlay.classList.contains('hidden');
+  const playing = lastMode === 'play';
   if (playing && (reason === 'noperson' || reason === 'blocked')
       && reason !== warnReason) menuBtn.click(); // auto-pause
   warnReason = reason;
@@ -287,6 +358,7 @@ function showWarn(force) {
   if (active && hud.parentElement !== active) { active.appendChild(hud); invalidateButtons(); }
   hud.classList.toggle('hidden', !active);
   $('partyRecalib').disabled = !personReady() || !active;
+  if ($('overRecalib')) $('overRecalib').disabled = overCalibrating && !baseline;
   hud.dataset.state = reason || 'ready';
   const keys = {starting:'camStarting',loading:'camLoading',none:'camNone',denied:'camDenied',blocked:'camBlocked',error:'camError',noperson:'camNoPerson',calibrating:'camCalibrating'};
   statusEl.textContent = text(keys[reason] || 'camReady');

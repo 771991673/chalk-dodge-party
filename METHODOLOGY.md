@@ -2,8 +2,9 @@
 
 Cloud9 × JetBrains hackathon, Category 3 (Event Mini Game). This document
 records how JetBrains tooling was genuinely used to improve the game, round by
-round. Every round below was implemented by **Junie CLI 26.12.2** (JetBrains AI
+round. Rounds 1–5 were implemented by **Junie CLI 26.12.2** (JetBrains AI
 Ultimate subscription), then reviewed, verified and committed by the developer.
+Round 6 is awaiting developer review and commit.
 Project rules for Junie live in `.junie/guidelines.md` (architecture,
 invariants, verification duties) and were loaded on every run
 (`--trust-project`).
@@ -14,7 +15,7 @@ Pure-vision party mini-game: first-person Three.js classroom, teachers throw
 red chalk, the player dodges by leaning/ducking their real body in front of a
 webcam (MediaPipe Pose + Hand, self-hosted). No mouse, no keyboard: torso/head
 tilt = lean, crouch/forward lean = duck, hand cursor + pinch (or dwell) =
-menu clicks, raised hand = pause/resume. A no-person gate blocks
+menu clicks, raised hand = pause. A no-person gate blocks
 start/retry/resume until a person is detected and calibrated.
 
 ## Junie improvement rounds (2026-12-27/28 HKT)
@@ -79,6 +80,39 @@ screenshots 1280×720 + 390×844 (start EN/ZH, mobile, HUD, pause,
 game-over) visually compared — no clipping/overlap, dock clear of panel.
 Diff: +153/−223, two files (`index.html`, `party/vision.js`).
 
+### Round 6 — Gameover retry and domino timing (2026-12-28)
+
+Sai reported a hit followed by classmates reappearing and play restarting.
+Code inspection confirmed that gameover already blocks seat resets, but the
+hand cursor could dwell-click Retry or carry a pinch into the new panel;
+either could call `startGame()` and reset the class. The exact trigger in
+the real-camera playtest was not established. Separately, the non-loss player
+launch reset classmates after 3.4 s, before the player's 4.7 s sequence.
+Junie disabled Retry dwell, reset dwell on overlay changes, required a fresh
+released-then-pinched hand and 500 ms grace for vision Retry, and latched
+raised-hand gestures until lowered. Classmates launched during the player
+sequence now wait until the player reseats; normal classmate resets remain.
+Verification: both `node --check` commands PASS; headless `?selftest=1`
+**149 PASS / 0 FAIL**, including long gameover, retry and player-launch
+regressions; synthetic-landmark vision handler and person-gate checks PASS.
+Headless gameover screenshot: `docs/round-6-gameover.png` (simulated hit,
+no camera). Real-camera behavior and real-GPU fps were not verified.
+
+### Round 7 — Exclusive controls and stand-straight calibration (2026-12-28)
+
+Junie separated overlay hand controls from gameplay lean/duck, resetting
+gesture state at each transition while retaining the round-6 Retry safeguards.
+Calibration now samples a continuous three-second stand-straight countdown;
+person loss or a stalled stream restarts it. The welcome instruction and
+game-over recalibration button are translated in all seven languages, and
+recalibration returns to game-over without starting a round. Verification:
+both `node --check` commands PASS; headless `?selftest=1` **152 PASS / 0 FAIL**;
+`tests/vision-round7.mjs` exercises the actual vision handlers with simulated
+landmarks, mode changes, countdown, person loss and retry gestures. Headless
+screenshots: `docs/round-7-welcome-simulated-countdown.png` (number simulated,
+no camera) and `docs/round-7-gameover.png` (simulated hit). Real-camera
+behavior and real-GPU fps were not verified.
+
 ## Verification discipline
 
 Every round: Junie self-verified (syntax, headless `?selftest=1`, screenshots
@@ -89,7 +123,7 @@ developer's manual checks and are not claimed here.
 
 ## Tools
 
-- Junie CLI 26.12.2 with JetBrains AI Ultimate (the five rounds above).
+- Junie CLI 26.12.2 with JetBrains AI Ultimate (rounds 1–7).
 - `.junie/guidelines.md` — standing project rules Junie followed.
 - Three.js (vendored), MediaPipe tasks-vision (self-hosted), Polyfork GLB
   classroom assets (CC BY 4.0, see ASSETS.md), Cloudflare Pages hosting.
