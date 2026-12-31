@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 
 const hud = $('partyHud'), cursorEl = $('partyCursor');
 const video = $('partyVideo'), overlay = $('partyOverlay'), overlayCtx = overlay.getContext('2d');
-const tiltFill = $('tiltFill'), duckFill = $('duckFill'), statusEl = $('partyStatus');
+const statusEl = $('partyStatus');
 const startOverlay = $('startOverlay'), overOverlay = $('overOverlay'), menuOverlay = $('menuOverlay');
 const menuBtn = $('menuBtn'), vrBtn = $('vrBtn');
 const text = key => window.__partyText ? window.__partyText(key) : '';
@@ -153,11 +153,13 @@ function loop() {
   if (t - fpsT >= 1000) { fps = fpsCount; fpsCount = 0; fpsT = t; }
 
   const landmarks = pose.landmarks && pose.landmarks[0];
-  const lm = landmarks && [11, 12, 23, 24].every(i => {
-    const p = landmarks[i];
-    return p && (p.visibility === undefined || p.visibility >= .5)
-      && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
-  }) ? landmarks : null;
+  // Upper body only: seated/close players often have hips below the frame,
+  // so requiring hips (23/24) made real players "No person detected".
+  const vis = (p, min) => p && (p.visibility === undefined || p.visibility >= min)
+    && p.x >= -.05 && p.x <= 1.05 && p.y >= -.05 && p.y <= 1.05;
+  const lm = landmarks && vis(landmarks[11], .35) && vis(landmarks[12], .35)
+    && (vis(landmarks[0], .3) || vis(landmarks[7], .3) || vis(landmarks[8], .3))
+    ? landmarks : null;
   const wl = pose.worldLandmarks && pose.worldLandmarks[0];
   if (frameNo % 2 === 0) drawOverlay(lm);
   if (lm && cameraState === 'ok') { lastPersonAt = performance.now(); updateTorso(lm, wl); }
@@ -167,14 +169,16 @@ function loop() {
 
 function updateTorso(lm, wl) {
   syncOverlays();
+  // Aspect-corrected upper-body geometry (hips may be out of frame).
+  // Raw camera image: the player's right is image-left, so leaning right
+  // moves the shoulders to smaller x and drops landmark 12.
+  const aspect = (video.videoWidth || 640) / (video.videoHeight || 480);
   const sh = { x: (lm[11].x + lm[12].x) / 2, y: (lm[11].y + lm[12].y) / 2 };
-  const hip = { x: (lm[23].x + lm[24].x) / 2, y: (lm[23].y + lm[24].y) / 2 };
-  const torsoLen = Math.hypot(sh.x - hip.x, sh.y - hip.y) || 1e-6;
-  const tilt = -Math.atan2(sh.x - hip.x, hip.y - sh.y) * 180 / Math.PI;
-  // Head tilt from the ear line (7/8): seated players lean the head first.
-  const headTilt = -Math.atan2(lm[8].y - lm[7].y, lm[8].x - lm[7].x) * 180 / Math.PI;
+  const sw = Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y) || 1e-6;
+  const tilt = Math.atan2(lm[12].y - lm[11].y, (lm[11].x - lm[12].x) * aspect) * 180 / Math.PI;
+  const headTilt = Math.atan2(lm[8].y - lm[7].y, (lm[7].x - lm[8].x) * aspect) * 180 / Math.PI;
   let fwd = 0;
-  if (wl) {
+  if (wl && wl[23] && wl[24]) {
     const wsh = { y: (wl[11].y + wl[12].y) / 2, z: (wl[11].z + wl[12].z) / 2 };
     const whip = { y: (wl[23].y + wl[24].y) / 2, z: (wl[23].z + wl[24].z) / 2 };
     fwd = Math.atan2(whip.z - wsh.z, whip.y - wsh.y) * 180 / Math.PI;
@@ -186,11 +190,12 @@ function updateTorso(lm, wl) {
     if (calibStarted === null) calibStarted = now;
     calibLast = now;
     if (calibSampleAt === null || now - calibSampleAt >= 250) {
-      calib.push({ hipY: hip.y, torsoLen, tilt, headTilt }); calibSampleAt = now;
+      calib.push({ shX: sh.x, shY: sh.y, sw, tilt, headTilt }); calibSampleAt = now;
     }
     if (now - calibStarted >= 3000 && calib.length >= 6) {
-      baseline = { hipY: median(calib.map(s => s.hipY)),
-                   torsoLen: median(calib.map(s => s.torsoLen)),
+      baseline = { shX: median(calib.map(s => s.shX)),
+                   shY: median(calib.map(s => s.shY)),
+                   sw: median(calib.map(s => s.sw)),
                    tilt0: median(calib.map(s => s.tilt)),
                    head0: median(calib.map(s => s.headTilt)) };
       resetCalibration(); party.active = true; overCalibrating = false;
@@ -200,26 +205,25 @@ function updateTorso(lm, wl) {
     }
     return;
   }
-  const yDelta = (hip.y - baseline.hipY) / baseline.torsoLen * 100;
+  // Shoulder-centre translation (in shoulder widths) is the strongest lean
+  // signal when seated close to the camera; shoulder/head tilt support it.
+  const shift = (baseline.shX - sh.x) * aspect / baseline.sw;
+  const drop = (sh.y - baseline.shY) / baseline.sw;
   const a = .4;
   smooth.tilt += a * ((tilt - baseline.tilt0) - smooth.tilt);
   smooth.head += a * ((headTilt - (baseline.head0 || 0)) - smooth.head);
-  smooth.y += a * (yDelta - smooth.y);
+  smooth.y += a * (drop - smooth.y);
   smooth.fwd += a * (fwd - smooth.fwd);
-  const dead = 1.5;
-  // Torso tilt and head tilt each map to lean, blended 50/50.
+  smooth.shift = (smooth.shift || 0) + a * (shift - (smooth.shift || 0));
+  const dead = 2;
   const mapTilt = (deg, full) => Math.abs(deg) < dead ? 0
     : (deg - Math.sign(deg) * dead) / full;
-  const lt = mapTilt(smooth.tilt, 8) * .5 + mapTilt(smooth.head, 10) * .5;
+  const mapShift = s => Math.abs(s) < .04 ? 0 : (s - Math.sign(s) * .04) / .4;
+  const lt = mapShift(smooth.shift) * .55 + mapTilt(smooth.tilt, 10) * .45
+    + mapTilt(smooth.head, 12) * .25;
   const playing = lastMode === 'play';
   party.lean = playing ? clamp(lt, -1, 1) : 0;
-  party.duck = playing ? clamp(Math.max((smooth.y - 8) / 25, (smooth.fwd - 18) / 25), 0, 1) : 0;
-  if (frameNo % 2 === 0) {
-    const p = party.lean * 50;
-    setStyle(tiltFill, 'left', (50 + Math.min(0, p)) + '%');
-    setStyle(tiltFill, 'width', Math.abs(p) + '%');
-    setStyle(duckFill, 'width', (party.duck * 100) + '%');
-  }
+  party.duck = playing ? clamp(Math.max((smooth.y - .08) / .3, (smooth.fwd - 18) / 25), 0, 1) : 0;
 
   // Hold a raised hand 1s to pause; overlay actions use the hand cursor.
   if (!playing) return;
@@ -314,12 +318,13 @@ function drawOverlay(lm) {
   const P = i => [lm[i].x * c.width, lm[i].y * c.height];
   ctx.strokeStyle = '#2ee66b'; ctx.lineWidth = 3; ctx.beginPath();
   let [x, y] = P(11); ctx.moveTo(x, y);
-  for (const i of [12, 24, 23, 11]) { [x, y] = P(i); ctx.lineTo(x, y); }
+  [x, y] = P(12); ctx.lineTo(x, y);
+  if (lm[23] && lm[24] && lm[23].y <= 1 && lm[24].y <= 1) {
+    [x, y] = P(24); ctx.lineTo(x, y);
+    [x, y] = P(23); ctx.lineTo(x, y);
+    [x, y] = P(11); ctx.lineTo(x, y);
+  }
   ctx.stroke();
-  ctx.strokeStyle = '#ffd60a'; ctx.beginPath();
-  const sh = [(lm[11].x + lm[12].x) / 2 * c.width, (lm[11].y + lm[12].y) / 2 * c.height];
-  const hip = [(lm[23].x + lm[24].x) / 2 * c.width, (lm[23].y + lm[24].y) / 2 * c.height];
-  ctx.moveTo(hip[0], hip[1]); ctx.lineTo(sh[0], sh[1]); ctx.stroke();
 }
 
 /* Gate: no person detected -> cannot start/resume. Applies to pinch,

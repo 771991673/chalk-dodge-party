@@ -113,14 +113,14 @@ run('continuous wall-clock calibration, readiness and loss', () => {
 });
 
 run('unreliable torsos reset countdown until a complete torso recovers', () => {
-  for (const index of [11, 12, 23, 24]) {
+  for (const index of [11, 12]) {
     for (const [label, change] of [
-      ['low visibility', p => { p[index].visibility = .49; }],
+      ['low visibility', p => { p[index].visibility = .34; }],
       ['missing', p => { p[index] = undefined; }],
-      ['left of frame', p => { p[index].x = -.01; }],
-      ['right of frame', p => { p[index].x = 1.01; }],
-      ['above frame', p => { p[index].y = -.01; }],
-      ['below frame', p => { p[index].y = 1.01; }]
+      ['left of frame', p => { p[index].x = -.06; }],
+      ['right of frame', p => { p[index].x = 1.06; }],
+      ['above frame', p => { p[index].y = -.06; }],
+      ['below frame', p => { p[index].y = 1.06; }]
     ]) {
       const f = fixture(), bad = body(); change(bad);
       for (let i = 0; i < 6; i++) f.frame(500, body(), null);
@@ -142,7 +142,7 @@ run('unreliable torsos reset countdown until a complete torso recovers', () => {
 run('unreliable torsos trigger readiness timeout and loss pause', () => {
   const f = fixture(), { elements: e } = f; calibrate(f);
   f.overlay('startOverlay', false); e.menuBtn.onclick = () => f.overlay('menuOverlay', true);
-  const bad = body(); bad[23].visibility = .49;
+  const bad = body(); bad[11].visibility = .34;
   for (let i = 0; i < 13; i++) f.frame(100, bad, null);
   f.tick(1);
   assert.equal(f.evaluate('personReady()'), false);
@@ -150,10 +150,17 @@ run('unreliable torsos trigger readiness timeout and loss pause', () => {
   f.frame(100, body(), null); assert.equal(f.evaluate('personReady()'), true);
 });
 
+run('hips below the frame still calibrate (seated close to camera)', () => {
+  const f = fixture(), p = body();
+  p[23] = { x: .42, y: 1.3, visibility: .1 }; p[24] = { x: .58, y: 1.3, visibility: .1 };
+  for (let i = 0; i < 7; i++) f.frame(500, p, null);
+  assert.equal(f.evaluate('personReady()'), true);
+});
+
 run('torso visibility and image bounds include their boundaries', () => {
   const f = fixture(), p = body();
-  p[11].x = 0; p[12].x = 1; p[23].y = 0; p[24].y = 1;
-  for (const i of [11, 12, 23, 24]) p[i].visibility = .5;
+  p[11].x = 0; p[12].x = 1;
+  for (const i of [11, 12]) p[i].visibility = .35;
   for (let i = 0; i < 7; i++) f.frame(500, p, null);
   assert.equal(f.evaluate('personReady()'), true);
 });
@@ -303,7 +310,7 @@ run('countdown restarts on missing frames and uses median baseline', () => {
   f.frame(100, body({ crouch: .3 }), null);
   for (let i = 0; i < 6; i++) f.frame(500, body(), null);
   assert.equal(f.evaluate('personReady()'), true);
-  assert.ok(Math.abs(f.evaluate('baseline.hipY') - .7) < .001, 'isolated outlier does not set baseline');
+  assert.ok(Math.abs(f.evaluate('baseline.shY') - .4) < .001, 'isolated outlier does not set baseline');
 });
 
 run('readiness gate and camera warning reasons', () => {
