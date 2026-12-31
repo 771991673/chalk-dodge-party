@@ -1446,11 +1446,7 @@ function launchSeat(seat,hitPos,kind,dirVel=null,opts={}){
   // slow-mo cinematic and domino links during it must not re-shake.
   if(seat.isPlayer||cinematicActive())game.shake=0;
   else game.shake=Math.max(game.shake,.16);
-  // classmates flinch; rear desks wobble/slide as the cluster screams past
-  students.forEach(st=>{if(st.seat!==seat&&st.seat.state==='seated'&&
-    Math.hypot(st.seat.x-seat.x,st.seat.z-seat.z)<3.2)st.react=1;});
-  seats.forEach(s=>{if(s!==seat&&!s.isPlayer&&s.state==='seated'&&s.z>seat.z&&
-    Math.hypot(s.x-seat.x,s.z-seat.z)<2.7)s.wobbleT=1;});
+  // bystanders: no reaction, no backward movement (Sai 2026-12-31)
   if(seat.isPlayer){
     game.playerLaunch={t:0};game.dipT=Math.max(game.dipT,.7);game.dipScale=.32;
     game.glance=null;player.headG.visible=true;
@@ -1498,6 +1494,8 @@ const _wq=new THREE.Quaternion(),_wa=new THREE.Vector3(1,0,0);
    (only direct chalk hit loses). */
 let dominoQueue=[],dominoClock=0;
 function queueDomino(seat,hitPos,vel,delayScaled=null,src='?'){
+  return; // Sai 2026-12-31: a flying student hitting others causes no
+  // reaction and no backward movement — only the directly hit seat flies.
   if(seat.state!=='seated')return;
   seat.state='dominoPending';
   // contact timing converted to real time through the current slow-mo so
@@ -1617,8 +1615,6 @@ function onHit(hitPos,dirVel=null){
   // Domino: player ejects backward and chain-knocks the classmates
   // seated behind him row by row (updateBodies/queueDomino, staggered).
   void xrSolo;
-  seats.forEach(s=>{if(s.state==='seated')s.wobbleT=1;});
-  students.forEach(s=>s.react=1);
   // SINGLE CHALK: the one thrown chalk already bounced off via landChalk()
   // in resolveChalkHit — no debris pieces, no floor scatter (Sai).
   if(game.score>game.best){game.best=game.score;localStorage.setItem('chalkDodgeBest',game.best);}
@@ -1781,9 +1777,6 @@ function updateBodies(dt){
     if((b.kind==='person'||b.kind==='desk')&&b.vel.length()>4&&b.obj.position.y<2.5){
       for(const s of seats){
         if(s.state!=='seated'||s.isPlayer||s===b.seat||s.wobbleT>0)continue;
-        if(Math.hypot(s.x-b.obj.position.x,(s.z+.3)-b.obj.position.z)<1.05){
-          s.wobbleT=1;if(s.student)s.student.react=1;
-        }
       }
     }
   }
