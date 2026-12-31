@@ -1682,7 +1682,10 @@ function updateBodies(dt){
   // trajectory prediction at launch; this catches unpredicted contacts.)
   for(const b of [...bodies]){
     if(!['person','desk','chair'].includes(b.kind)||b.settled||b.age<.08||b.age>1.6||!b.seat)continue;
-    if(Math.hypot(b.vel.x,b.vel.z)<2.5)continue; // wall-rebound bodies also knock seats in front of the wall (Sai 2026-12-31)
+    if(Math.hypot(b.vel.x,b.vel.z)<2.5)continue;
+    // Wall-rebound chain only when the PLAYER was hit (Sai 2026-12-31);
+    // a classmate's rebound knocks nobody.
+    if(b.vel.z<0&&!game.playerLaunch&&game.state!=='gameover')continue;
     for(const seat of seats){
       if(seat.state!=='seated'||seat===b.seat||seat.popT>0)continue;
       if(seat.isPlayer&&(game.state!=='playing'||game.graceT>0||game.playerLaunch))continue;
