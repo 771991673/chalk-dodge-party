@@ -7,8 +7,7 @@ ducking your real body in front of a webcam — no mouse, no keyboard.
 ## Links
 - Play (demo): https://chalk-dodge-party.pages.dev/
 - Source: https://github.com/771991673/chalk-dodge-party (MIT, see LICENSE)
-- Demo video (≤3 min): _to be uploaded by the developer; file prepared
-  locally, see docs/video-script.md for the narration script_
+- Demo video (≤3 min): _YouTube link added at submission; real-camera gameplay recorded by the developer with generated voiceover_
 
 ## How it plays (booth flow, <3 minutes a round)
 1. Step up to the screen. Camera permission is the only click ever needed.
@@ -37,7 +36,6 @@ Single-file Three.js game (`index.html`, vendored three) + `party/vision.js`
 Static hosting on Cloudflare Pages; no build step, no server.
 
 ## Honest notes
-- The demo video was captured headlessly in the game's demo mode with
-  generated voiceover; it does not fake camera input. Real-camera playtest
-  is the developer's own final check before submitting.
+- The demo video is real-camera gameplay recorded by the developer
+  (2026-12-31) with generated voiceover and burned-in subtitles.
 - Fallbacks (mouse/keyboard/touch/WebXR) exist but are never required.
