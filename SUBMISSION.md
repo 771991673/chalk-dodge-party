@@ -7,7 +7,7 @@ ducking your real body in front of a webcam — no mouse, no keyboard.
 ## Links
 - Play (demo): https://chalk-dodge-party.pages.dev/
 - Source: https://github.com/771991673/chalk-dodge-party (MIT, see LICENSE)
-- Demo video (≤3 min): _YouTube link added at submission; real-camera gameplay recorded by the developer with generated voiceover_
+- Demo video (1:34): https://www.youtube.com/watch?v=g0jls-k50s0
 
 ## How it plays (booth flow, <3 minutes a round)
 1. Step up to the screen. Camera permission is the only click ever needed.
