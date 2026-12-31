@@ -1494,8 +1494,9 @@ const _wq=new THREE.Quaternion(),_wa=new THREE.Vector3(1,0,0);
    (only direct chalk hit loses). */
 let dominoQueue=[],dominoClock=0;
 function queueDomino(seat,hitPos,vel,delayScaled=null,src='?'){
-  return; // Sai 2026-12-31: a flying student hitting others causes no
-  // reaction and no backward movement — only the directly hit seat flies.
+  // Sai 2026-12-31: no backward flinch/wobble, but chain launches stay —
+  // anyone a flying student hits (behind, or in front of the wall on
+  // rebound) flies too.
   if(seat.state!=='seated')return;
   seat.state='dominoPending';
   // contact timing converted to real time through the current slow-mo so
@@ -1681,7 +1682,7 @@ function updateBodies(dt){
   // trajectory prediction at launch; this catches unpredicted contacts.)
   for(const b of [...bodies]){
     if(!['person','desk','chair'].includes(b.kind)||b.settled||b.age<.08||b.age>1.6||!b.seat)continue;
-    if(Math.hypot(b.vel.x,b.vel.z)<2.5||b.vel.z<1.5)continue; // chain travels backward; wall-bounce returns don't re-knock front seats
+    if(Math.hypot(b.vel.x,b.vel.z)<2.5)continue; // wall-rebound bodies also knock seats in front of the wall (Sai 2026-12-31)
     for(const seat of seats){
       if(seat.state!=='seated'||seat===b.seat||seat.popT>0)continue;
       if(seat.isPlayer&&(game.state!=='playing'||game.graceT>0||game.playerLaunch))continue;
