@@ -11,7 +11,7 @@ ducking your real body in front of a webcam — no mouse, no keyboard.
 
 ## How it plays (booth flow, <3 minutes a round)
 1. Step up to the screen. Camera permission is the only click ever needed.
-2. Stand straight ~3 s to calibrate (shoulders and hips in frame).
+2. Stand straight ~3 s to calibrate (head and shoulders in frame).
 3. Lean your body/head to dodge, crouch to duck, pinch (or hold your hand
    cursor over a button) to tap, raise a hand to pause.
 4. Only a direct hit on you ends the run — chalk hitting a classmate or desk
